@@ -1,0 +1,20 @@
+name = "india-tempmail-api"
+main = "worker.js"
+compatibility_date = "2026-10-29"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+
+[vars]
+MAIL_DOMAIN = "unduhvideo.web.id"
+INBOX_TTL_HOURS = "24"
+MESSAGE_TTL_HOURS = "24"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "india-tempmail-db"
+database_id = "c48ce8b3-e7d8-4a05-a058-70fa04fe3b15"
+
+[triggers]
+crons = ["*/15 * * * *"]
