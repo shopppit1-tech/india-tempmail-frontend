@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1026"><title>EmailMLID — Temporary Email Inbox</title>
-<meta name="description" content="Create up to 20 temporary email addresses. Messages kept 24 hours.">
+<meta name="description" content="Create up to 30 temporary email addresses. Messages kept 24 hours.">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png" type="image/png"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:#eef1ff;background:radial-gradient(900px 500px at 85% -10%,#d4af3740,transparent),radial-gradient(700px 500px at 0 0,#1d3a8a55,transparent),linear-gradient(160deg,#050b24,#0a1638 55%,#050b24);min-height:100vh}
@@ -24,18 +24,18 @@ button{border:0;border-radius:14px;padding:13px 16px;font-weight:800;cursor:poin
 </style></head><body>
 <header><div class="brand"><span class="logo">✉</span> Email<span style="color:#f6d365">MLID</span> 👑 <span style="margin-left:auto;border:1px solid #d4af37;color:#f6d365;border-radius:99px;padding:5px 12px;font-size:12px">👑 PREMIUM</span></div>
 <p class="sub" style="margin:4px 0 0 48px">Temporary Email Premium</p>
-<h1>Sekali Generate,<br>Langsung Pakai.</h1><p class="sub">20 alamat email aktif untuk verifikasi, daftar akun, dan kebutuhan lainnya.</p>
+<h1>Sekali Generate,<br>Langsung Pakai.</h1><p class="sub">30 alamat email aktif untuk verifikasi, daftar akun, dan kebutuhan lainnya.</p>
 <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:6px">
-<div class="card" style="padding:12px;text-align:center"><b style="color:#f6d365;font-size:20px">20</b><br><small>Alamat Email</small></div>
+<div class="card" style="padding:12px;text-align:center"><b style="color:#f6d365;font-size:20px">30</b><br><small>Alamat Email</small></div>
 <div class="card" style="padding:12px;text-align:center"><b style="color:#f6d365;font-size:20px">24 Jam</b><br><small>Masa Aktif</small></div>
 <div class="card" style="padding:12px;text-align:center"><b style="color:#f6d365;font-size:20px">100%</b><br><small>Aman &amp; Privat</small></div></div></header>
 <main>
 <section class="card"><div class="label">EMAIL AKTIF</div>
 <div class="address-row"><div class="address" id="address">Creating your inbox…</div><button id="copyBtn" class="secondary">Salin</button></div>
-<div class="gen"><select id="countSel" aria-label="How many addresses"><option value="1">1 address</option><option value="5">5 addresses</option><option value="10">10 addresses</option><option value="20" selected>20 addresses</option></select>
+<div class="gen"><select id="countSel" aria-label="How many addresses"><option value="1">1 address</option><option value="5">5 addresses</option><option value="10">10 addresses</option><option value="20">20 addresses</option><option value="30" selected>30 addresses</option></select>
 <button id="newBtn">↻ Generate Email Baru</button><button id="refreshBtn" class="secondary">Refresh Inbox</button></div>
 <div class="status" id="status" role="status">Connecting…</div></section>
-<section class="card"><div class="topline"><h2>Daftar Email Sementara</h2><span class="pill" id="addrCount">0 / 20</span><button class="secondary" id="copyAllBtn" style="padding:8px 12px">⧉ Salin Semua</button></div>
+<section class="card"><div class="topline"><h2>Daftar Email Sementara</h2><span class="pill" id="addrCount">0 / 30</span><button class="secondary" id="copyAllBtn" style="padding:8px 12px">⧉ Salin Semua</button></div>
 <div class="addrlist" id="addressList"></div></section>
 <section class="card"><div class="topline"><h2>✉ Inbox Pesan</h2><span class="pill" id="count">0 messages</span></div>
 <div id="inbox"><div class="empty">Waiting for incoming email…</div></div></section>
@@ -46,7 +46,7 @@ button{border:0;border-radius:14px;padding:13px 16px;font-weight:800;cursor:poin
 const API_BASE = location.hostname.endsWith(".workers.dev") ? location.origin : "https://india-tempmail-api.india-tempmail-shopppit1.workers.dev";
 const $=id=>document.getElementById(id);
 let inboxToken=new URLSearchParams(location.search).get("inbox")||"",currentAddress="",poller=null;
-const STORE_KEY="emailmlid-addresses-v1",MAX_ADDR=20;
+const STORE_KEY="emailmlid-addresses-v1",MAX_ADDR=30;
 function loadAddresses(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||"[]").filter(a=>a.token&&a.expires_at>Date.now()).slice(0,MAX_ADDR);}catch{return[];}}
 function storeAddresses(list){localStorage.setItem(STORE_KEY,JSON.stringify(list.slice(0,MAX_ADDR)));renderAddressList();}
 function saveAddress(address,token,expires_at){const list=loadAddresses().filter(a=>a.token!==token);list.unshift({address,token,expires_at});storeAddresses(list);}
@@ -72,7 +72,7 @@ function switchInbox(token,address){inboxToken=token;if(address){currentAddress=
  if(poller)clearInterval(poller);poller=setInterval(refreshInbox,10000);}
 async function createBatch(count){
  const existing=loadAddresses();count=Math.min(count,MAX_ADDR-existing.length);
- if(count<=0){setStatus("Already 20 addresses. They expire automatically after 24 hours.");return;}
+ if(count<=0){setStatus("Already 30 addresses. They expire automatically after 24 hours.");return;}
  $("newBtn").disabled=true;setStatus("Creating "+count+" address"+(count>1?"es":"")+"…");
  try{let created=[];
   try{const d=await api("/api/new-batch",{method:"POST",body:JSON.stringify({count})});created=d.addresses||[];}
