@@ -1,4 +1,4 @@
-const CACHE_NAME = "emailmlid-shell-v7";
+const CACHE_NAME = "emailmlid-shell-v8";
 const APP_BASE = new URL("./", self.location.href).pathname;
 const SHELL = [APP_BASE, `${APP_BASE}manifest.webmanifest`, `${APP_BASE}icon-192.png`, `${APP_BASE}icon-512.png`];
 self.addEventListener("install", (event) => {
@@ -20,4 +20,12 @@ self.addEventListener("fetch", (event) => {
       return response;
     })
     .catch(async () => (await caches.match(url.pathname)) || caches.match(APP_BASE)));
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || "./?tab=inbox", self.location.href).href;
+  event.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    for (const c of list) { if ("focus" in c) { c.navigate(target); return c.focus(); } }
+    return clients.openWindow(target);
+  }));
 });

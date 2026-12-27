@@ -57,7 +57,8 @@ button{border:0;border-radius:14px;padding:13px 16px;font-weight:800;cursor:poin
 <div class="tabpanel" id="panelSettings" hidden>
 <section class="card"><div class="label">PENGATURAN</div>
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Bahasa: otomatis (Indonesia)</span><a href="./privacy.html" style="color:#f6d365">Kebijakan Privasi</a></div>
-<div class="status">EmailMLID <span id="verLabel">v1.0.0</span> · Alamat &amp; pesan disimpen 24 jam, banjur dihapus otomatis.</div></section>
+<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span>Notifikasi pesan masuk</span><button class="secondary" id="notifBtn" type="button">🔔 Aktifkan</button></div><div class="status" id="notifStatus"></div>
+<div class="status">EmailMLID <span id="verLabel">v1.1.0</span> · Alamat &amp; pesan disimpen 24 jam, banjur dihapus otomatis.</div></section>
 </div>
 </main><footer>Private link = access to that inbox. Don't use for sensitive accounts.</footer>
 <script>
@@ -101,7 +102,7 @@ async function api(path,options={}){const res=await fetch(API_BASE+path,{...opti
 function setStatus(s){$("status").textContent=s;}
 function switchInbox(token,address){inboxToken=token;if(address){currentAddress=address;$("address").textContent=address;}
  lastInboxSig="";if(token)history.replaceState({},"","?inbox="+encodeURIComponent(token));$("messageCard").hidden=true;renderAddressList();refreshInbox();startPolling();}
-function startPolling(){if(poller)return;poller=setInterval(()=>{if(document.hidden)return;syncAddresses();refreshInbox();},30000);}
+function startPolling(){if(poller)return;poller=setInterval(()=>{if(!document.hidden)syncAddresses();refreshInbox();},30000);}
 async function syncAddresses(){
  if(syncing||document.hidden)return;syncing=true;
  try{const d=await api("/api/addresses");const server=(d.addresses||[]).filter(a=>a.address&&a.expires_at>Date.now()&&!deletedAddrs.has(a.address));
@@ -130,10 +131,45 @@ async function createBatch(count){
   storeAddresses(list);switchInbox(created[0].token,created[0].address);
   setStatus(created.length+" address"+(created.length>1?"es":"")+" ready. Each has its own inbox, kept 24 hours.");
  }catch(e){setStatus(e.message);}finally{$("newBtn").disabled=false;}}
+
+// --- Notifikasi pesan masuk kaya email biasa ---
+let seenMsgIds=null;
+function loadSeen(){if(seenMsgIds)return seenMsgIds;try{seenMsgIds=new Set(JSON.parse(localStorage.getItem("emailmlid-seen-msgs-v1")||"null"));}catch{seenMsgIds=null;}return seenMsgIds;}
+function saveSeen(){try{localStorage.setItem("emailmlid-seen-msgs-v1",JSON.stringify([...seenMsgIds].slice(-200)));}catch{}}
+function updateNotifUI(){const b=$("notifBtn"),st=$("notifStatus");if(!b)return;
+ if(window.EmailMLIDNative&&window.EmailMLIDNative.notify){b.textContent="🔔 Aktif";st.textContent="Notifikasi aplikasi aktif nalika pesan anyar mlebu.";return;}
+ if(!("Notification" in window)){b.disabled=true;b.textContent="Ora didhukung";st.textContent="Browser iki ora ndhukung notifikasi.";return;}
+ if(Notification.permission==="granted"){b.textContent="🔔 Aktif";st.textContent="Notifikasi aktif nalika pesan anyar mlebu.";}
+ else if(Notification.permission==="denied"){b.textContent="🔕 Diblokir";st.textContent="Notifikasi diblokir browser. Aktifke saka pengaturan situs.";}
+ else{b.textContent="🔔 Aktifkan";st.textContent="Ketuk Aktifkan ben ana notifikasi nalika pesan anyar mlebu.";}}
+async function enableNotifications(){
+ if(window.EmailMLIDNative&&window.EmailMLIDNative.requestNotifications){window.EmailMLIDNative.requestNotifications();updateNotifUI();return;}
+ if(!("Notification" in window))return;
+ try{await Notification.requestPermission();}catch{}
+ updateNotifUI();}
+async function notifyNewMessages(messages,address){
+ const seen=loadSeen();
+ if(!seen){seenMsgIds=new Set(messages.map(m=>String(m.id)));saveSeen();return;} // muat pisanan: aja notifikasi lawas
+ const fresh=messages.filter(m=>!seen.has(String(m.id)));
+ messages.forEach(m=>seen.add(String(m.id)));saveSeen();
+ try{if(navigator.setAppBadge){if(messages.length)navigator.setAppBadge(messages.length);else if(navigator.clearAppBadge)navigator.clearAppBadge();}}catch{}
+ if(!fresh.length)return;
+ for(const m of fresh.slice(0,3)){
+  const title="📥 EmailMLID — pesan anyar";
+  const body=((m.sender||"Pengirim")+" · "+(m.subject||"(Tanpa subjek)"))+(m.otp?" · OTP: "+m.otp:"");
+  if(window.EmailMLIDNative&&window.EmailMLIDNative.notify){try{window.EmailMLIDNative.notify(title,body);}catch{}continue;}
+  if(!("Notification" in window)||Notification.permission!=="granted")continue;
+  try{const reg=await navigator.serviceWorker?.getRegistration();
+   if(reg&&reg.showNotification)await reg.showNotification(title,{body,icon:"./icon-192.png",badge:"./icon-192.png",tag:"emailmlid-"+m.id,data:{url:"./?tab=inbox"}});
+   else new Notification(title,{body,icon:"./icon-192.png",tag:"emailmlid-"+m.id});
+  }catch{}}
+ // simpen kahanan kanggo cek latar APK
+ try{window.EmailMLIDNative?.saveInboxState?.(sessionToken||"",JSON.stringify(loadAddresses()));}catch{}
+}
 async function refreshInbox(){if((!inboxToken&&!currentAddress)||refreshing)return;refreshing=true;
  try{const d=await api(inboxToken?"/api/inbox/"+encodeURIComponent(inboxToken):"/api/my-inbox/"+encodeURIComponent(currentAddress));
   if(d.address!==currentAddress||inboxToken){currentAddress=d.address;$("address").textContent=currentAddress;saveAddress(d.address,inboxToken,d.expires_at);}
-  const messages=d.messages||[];$("count").textContent=messages.length+" message"+(messages.length===1?"":"s");const bd=$("inboxBadge");bd.textContent=messages.length;bd.hidden=!messages.length;const ia=$("inboxAddr");if(ia)ia.textContent="Inbox: "+currentAddress;
+  const messages=d.messages||[];$("count").textContent=messages.length+" message"+(messages.length===1?"":"s");const bd=$("inboxBadge");bd.textContent=messages.length;bd.hidden=!messages.length;const ia=$("inboxAddr");if(ia)ia.textContent="Inbox: "+currentAddress;notifyNewMessages(messages,currentAddress);
   const sig=messages.map(m=>m.id).join(",");
   if(sig===lastInboxSig)return;lastInboxSig=sig;
   if(!messages.length){$("inbox").innerHTML='<div class="empty">No messages yet. Checking automatically…</div>';return;}
@@ -206,8 +242,10 @@ $("logoutBtn").addEventListener("click",async()=>{try{await api("/api/logout",{m
  sessionToken="";currentUser=null;localStorage.removeItem("emailmlid-session-v1");localStorage.removeItem("emailmlid-user-v1");
  addrCache=null;lastListSig="";inboxToken="";currentAddress="";showUser();initAuth();
  const saved=loadAddresses()[0];if(saved)switchInbox(saved.token||"",saved.address);else createBatch(1);});
+$("notifBtn")?.addEventListener("click",enableNotifications);updateNotifUI();
 initAuth();
-renderAddressList();startPolling();syncAddresses();
+renderAddressList();
+if(new URLSearchParams(location.search).get("tab")==="inbox")showTab("Inbox");startPolling();syncAddresses();
 if(!inboxToken&&!currentAddress){const saved=loadAddresses()[0];if(saved)inboxToken=saved.token;}
 if(inboxToken){switchInbox(inboxToken);}else{createBatch(1);}
 </script>
