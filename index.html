@@ -4,35 +4,40 @@
 <meta name="description" content="Create up to 20 temporary email addresses. Messages kept 24 hours.">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png" type="image/png"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
-*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:#eef1ff;background:radial-gradient(900px 500px at 80% -10%,#6d5cff55,transparent),radial-gradient(700px 500px at 0 0,#00c2ff33,transparent),linear-gradient(160deg,#070b1d,#101736 55%,#0b1026);min-height:100vh}
-header{max-width:860px;margin:auto;padding:26px 18px 6px}.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:.2px}.logo{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#7c6cff,#00c2ff);font-size:20px;box-shadow:0 10px 30px #6d5cff66}
-h1{font-size:clamp(30px,7vw,52px);line-height:1.05;margin:22px 0 8px;background:linear-gradient(90deg,#fff,#b9c6ff,#7ee7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:#eef1ff;background:radial-gradient(900px 500px at 85% -10%,#d4af3740,transparent),radial-gradient(700px 500px at 0 0,#1d3a8a55,transparent),linear-gradient(160deg,#050b24,#0a1638 55%,#050b24);min-height:100vh}
+header{max-width:860px;margin:auto;padding:26px 18px 6px}.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:.2px}.logo{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#f6d365,#b8860b);color:#231a00;font-size:20px;box-shadow:0 10px 30px #d4af3766;border:1px solid #ffe9a8}
+h1{font-size:clamp(30px,7vw,52px);line-height:1.05;margin:22px 0 8px;background:linear-gradient(90deg,#fff,#ffe9a8,#d4af37);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{color:#aab4d6;margin:0 0 18px}
 main{max-width:860px;margin:auto;padding:10px 18px 40px;display:grid;gap:16px}
-.card{background:#ffffff14;border:1px solid #ffffff24;border-radius:22px;padding:18px;backdrop-filter:blur(14px);box-shadow:0 24px 60px #0006}
+.card{background:#0a173acc;border:1px solid #d4af3745;border-radius:22px;padding:18px;backdrop-filter:blur(14px);box-shadow:0 24px 60px #0006}
 .label{font-size:12px;font-weight:800;letter-spacing:.14em;color:#93a3cf;margin-bottom:8px}
 .address-row{display:flex;gap:10px}.address{flex:1;min-width:0;background:#0a0f24cc;border:1px solid #ffffff26;border-radius:14px;padding:14px;font-weight:800;overflow-wrap:anywhere}
-button{border:0;border-radius:14px;padding:13px 16px;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(135deg,#7c6cff,#4f7cff);box-shadow:0 10px 24px #5a5cff55}button.secondary{background:#ffffff1c;box-shadow:none;border:1px solid #ffffff2a}button:disabled{opacity:.55;cursor:wait}
+button{border:0;border-radius:14px;padding:13px 16px;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(135deg,#f6d365,#c99700);color:#231a00;box-shadow:0 10px 24px #d4af3755}button.secondary{background:#ffffff1c;box-shadow:none;border:1px solid #ffffff2a}button:disabled{opacity:.55;cursor:wait}
 .gen{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}.gen select{padding:12px;border-radius:14px;border:1px solid #ffffff2a;background:#0a0f24;color:#fff;font-weight:750}
 .status{color:#aab4d6;font-size:13px;margin-top:10px;min-height:20px}
-.addrlist{display:grid;gap:8px;margin-top:6px}.addr{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;background:#ffffff10;border:1px solid #ffffff1f;box-shadow:none;font-weight:700;overflow-wrap:anywhere}.addr.active{border-color:#7ee7ff;background:#7c6cff33}.addr small{color:#aab4d6;font-weight:600;white-space:nowrap}
+.addrlist{display:grid;gap:8px;margin-top:6px}.addr{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;background:#ffffff10;border:1px solid #ffffff1f;box-shadow:none;font-weight:700;overflow-wrap:anywhere}.addr.active{border-color:#d4af37;background:#d4af3726}.addr small{color:#aab4d6;font-weight:600;white-space:nowrap}
 .topline{display:flex;justify-content:space-between;align-items:center;gap:10px}h2{margin:0}.pill{background:#19c37d26;color:#5eeaa8;border:1px solid #19c37d55;padding:5px 10px;border-radius:99px;font-size:12px;font-weight:800}
 .empty{text-align:center;color:#93a3cf;padding:28px 10px}.mailrow{background:#ffffff10;border:1px solid #ffffff1f;border-radius:14px;padding:13px;margin-top:10px;cursor:pointer}.mailrow small{color:#93a3cf}.mailrow strong{display:block}.preview{color:#c3cbE8;color:#c3cbe8}
 .message{white-space:pre-wrap;overflow-wrap:anywhere;background:#0a0f24;border-radius:14px;padding:14px;margin-top:12px;max-height:50vh;overflow:auto}.message.html-message{padding:0;max-height:none;overflow:visible}.email-frame{display:block;width:100%;height:65vh;min-height:360px;border:1px solid #ffffff26;border-radius:14px;background:#fff}
-.otp{font-size:28px;font-weight:900;letter-spacing:3px;color:#7ee7ff;margin:8px 0}footer{text-align:center;color:#7783a8;font-size:12px;padding:0 18px 28px}
+.otp{font-size:28px;font-weight:900;letter-spacing:3px;color:#f6d365;margin:8px 0}footer{text-align:center;color:#7783a8;font-size:12px;padding:0 18px 28px}
 @media(max-width:560px){.address-row{flex-direction:column}.address-row button,.gen button{width:100%}.gen select{flex:1}}
 </style></head><body>
-<header><div class="brand"><span class="logo">✉</span> EmailMLID</div>
-<h1>Temporary email,<br>instantly.</h1><p class="sub">Up to 20 addresses · each with its own inbox · kept 24 hours, then deleted.</p></header>
+<header><div class="brand"><span class="logo">✉</span> Email<span style="color:#f6d365">MLID</span> 👑 <span style="margin-left:auto;border:1px solid #d4af37;color:#f6d365;border-radius:99px;padding:5px 12px;font-size:12px">👑 PREMIUM</span></div>
+<p class="sub" style="margin:4px 0 0 48px">Temporary Email Premium</p>
+<h1>Sekali Generate,<br>Langsung Pakai.</h1><p class="sub">20 alamat email aktif untuk verifikasi, daftar akun, dan kebutuhan lainnya.</p>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:6px">
+<div class="card" style="padding:12px;text-align:center"><b style="color:#f6d365;font-size:20px">20</b><br><small>Alamat Email</small></div>
+<div class="card" style="padding:12px;text-align:center"><b style="color:#f6d365;font-size:20px">24 Jam</b><br><small>Masa Aktif</small></div>
+<div class="card" style="padding:12px;text-align:center"><b style="color:#f6d365;font-size:20px">100%</b><br><small>Aman &amp; Privat</small></div></div></header>
 <main>
-<section class="card"><div class="label">ACTIVE ADDRESS</div>
-<div class="address-row"><div class="address" id="address">Creating your inbox…</div><button id="copyBtn" class="secondary">Copy</button></div>
+<section class="card"><div class="label">EMAIL AKTIF</div>
+<div class="address-row"><div class="address" id="address">Creating your inbox…</div><button id="copyBtn" class="secondary">Salin</button></div>
 <div class="gen"><select id="countSel" aria-label="How many addresses"><option value="1">1 address</option><option value="5">5 addresses</option><option value="10">10 addresses</option><option value="20" selected>20 addresses</option></select>
-<button id="newBtn">Generate</button><button id="refreshBtn" class="secondary">Refresh inbox</button></div>
+<button id="newBtn">↻ Generate Email Baru</button><button id="refreshBtn" class="secondary">Refresh Inbox</button></div>
 <div class="status" id="status" role="status">Connecting…</div></section>
-<section class="card"><div class="topline"><h2>My addresses</h2><span class="pill" id="addrCount">0 / 20</span></div>
+<section class="card"><div class="topline"><h2>Daftar Email Sementara</h2><span class="pill" id="addrCount">0 / 20</span><button class="secondary" id="copyAllBtn" style="padding:8px 12px">⧉ Salin Semua</button></div>
 <div class="addrlist" id="addressList"></div></section>
-<section class="card"><div class="topline"><h2>Inbox</h2><span class="pill" id="count">0 messages</span></div>
+<section class="card"><div class="topline"><h2>✉ Inbox Pesan</h2><span class="pill" id="count">0 messages</span></div>
 <div id="inbox"><div class="empty">Waiting for incoming email…</div></div></section>
 <section class="card" id="messageCard" hidden><div class="topline"><h2 id="msgSubject">Message</h2><button class="secondary" id="closeMsg">Close</button></div>
 <div id="msgMeta" class="status"></div><div id="otpBox"></div><div id="msgBody" class="message"></div></section>
@@ -47,10 +52,18 @@ function storeAddresses(list){localStorage.setItem(STORE_KEY,JSON.stringify(list
 function saveAddress(address,token,expires_at){const list=loadAddresses().filter(a=>a.token!==token);list.unshift({address,token,expires_at});storeAddresses(list);}
 function renderAddressList(){const box=$("addressList"),list=loadAddresses();$("addrCount").textContent=list.length+" / "+MAX_ADDR;box.replaceChildren();
  if(!list.length){box.innerHTML='<div class="empty">No address yet — tap Generate.</div>';return;}
- for(const a of list){const b=document.createElement("button");b.className="addr"+(a.token===inboxToken?" active":"");
-  const left=document.createElement("span");left.textContent=a.address;const right=document.createElement("small");
-  right.textContent="until "+new Date(a.expires_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-  b.append(left,right);b.onclick=()=>switchInbox(a.token,a.address);box.append(b);}}
+ list.forEach((a,i)=>{const row=document.createElement("div");row.className="addr"+(a.token===inboxToken?" active":"");row.style.cursor="pointer";
+  const num=document.createElement("small");num.textContent=String(i+1).padStart(2,"0");num.style.color="#f6d365";
+  const av=document.createElement("span");av.textContent=(a.address[0]||"e").toUpperCase();
+  av.style.cssText="width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:850;color:#fff;background:hsl("+((i*67)%360)+" 70% 45%)";
+  const left=document.createElement("span");left.style.flex="1";left.textContent=a.address;
+  const sub=document.createElement("small");sub.textContent="● Aktif · s.d. "+new Date(a.expires_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+  left.append(document.createElement("br"),sub);
+  const cp=document.createElement("button");cp.className="secondary";cp.textContent="⧉";cp.title="Salin";
+  cp.onclick=e=>{e.stopPropagation();navigator.clipboard?.writeText(a.address);setStatus("Disalin: "+a.address);};
+  const del=document.createElement("button");del.className="secondary";del.textContent="🗑";del.title="Hapus dari daftar";
+  del.onclick=e=>{e.stopPropagation();storeAddresses(loadAddresses().filter(x=>x.token!==a.token));};
+  row.append(num,av,left,cp,del);row.onclick=()=>switchInbox(a.token,a.address);box.append(row);});}
 async function api(path,options={}){const res=await fetch(API_BASE+path,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
  const data=await res.json().catch(()=>({error:"Unexpected server response"}));if(!res.ok)throw new Error(data.error||"Request failed");return data;}
 function setStatus(s){$("status").textContent=s;}
@@ -85,6 +98,7 @@ async function refreshInbox(){if(!inboxToken)return;
 $("newBtn").addEventListener("click",()=>createBatch(Number($("countSel").value)||1));
 $("refreshBtn").addEventListener("click",refreshInbox);
 $("copyBtn").addEventListener("click",async()=>{if(!currentAddress)return;try{await navigator.clipboard.writeText(currentAddress);setStatus("Address copied.");}catch{setStatus("Copy unavailable — select the address manually.");}});
+$("copyAllBtn").addEventListener("click",async()=>{const all=loadAddresses().map(a=>a.address).join("\n");if(all){await navigator.clipboard?.writeText(all);setStatus(loadAddresses().length+" alamat disalin.");}});
 $("closeMsg").addEventListener("click",()=>$("messageCard").hidden=true);
 renderAddressList();
 if(!inboxToken){const saved=loadAddresses()[0];if(saved)inboxToken=saved.token;}
