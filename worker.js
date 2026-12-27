@@ -54,6 +54,7 @@ function ensureSchema(env){
   if(!(cols.results||[]).some(c=>c.name==="owner_sub"))await env.DB.prepare("ALTER TABLE inboxes ADD COLUMN owner_sub TEXT NOT NULL DEFAULT ''").run();
   const mcols=await env.DB.prepare("PRAGMA table_info(messages)").all();
   if(!(mcols.results||[]).some(c=>c.name==="html_body"))await env.DB.prepare("ALTER TABLE messages ADD COLUMN html_body TEXT NOT NULL DEFAULT ''").run();
+  if(!(cols.results||[]).some(c=>c.name==="imap_pass_hash"))await env.DB.prepare("ALTER TABLE inboxes ADD COLUMN imap_pass_hash TEXT NOT NULL DEFAULT ''").run();
  })().catch(e=>{schemaReady=null;throw e;});
  return schemaReady;
 }
@@ -78,7 +79,7 @@ async function api(request,env,url){
  if(url.pathname.startsWith("/api/")&&url.pathname!=="/api/health")await ensureSchema(env);
  if(request.method==="OPTIONS")return new Response(null,{status:204,headers:CORS});
  if(url.pathname==="/api/health")return json({ok:true,service:"EmailMLID API"});
- if(url.pathname==="/api/config"&&request.method==="GET")return json({google_client_id:String(env.GOOGLE_CLIENT_ID||""),login_enabled:!!env.GOOGLE_CLIENT_ID});
+ if(url.pathname==="/api/config"&&request.method==="GET")return json({google_client_id:String(env.GOOGLE_CLIENT_ID||""),login_enabled:!!env.GOOGLE_CLIENT_ID,imap_host:String(env.IMAP_HOST||""),imap_port:Number(env.IMAP_PORT)||143,guest_limit:1,user_limit:30});
  if(url.pathname==="/api/auth/google"&&request.method==="POST"){
   if(!env.GOOGLE_CLIENT_ID)return json({error:"Login Google durung diaktifke (GOOGLE_CLIENT_ID durung dipasang)."},503);
   let credential="";try{credential=String((await request.json())?.credential||"");}catch{}
@@ -118,6 +119,27 @@ async function api(request,env,url){
   const r=await env.DB.prepare("DELETE FROM inboxes WHERE id=?").bind(box.id).run();
   if(!(r.meta?.changes))return json({error:"Alamat ora ditemokke."},404);
   return json({ok:true,deleted:address});
+ }
+
+ if(url.pathname==="/api/imap-password"&&request.method==="POST"){
+  let address="";try{address=String((await request.json())?.address||"").toLowerCase().trim();}catch{}
+  const box=await env.DB.prepare("SELECT id,owner_sub,token_hash FROM inboxes WHERE address=? AND expires_at>?").bind(address,Date.now()).first();
+  if(!box)return json({error:"Alamat ora ditemokke utawa wis kadaluwarsa."},404);
+  const {owner}=await ownerAndLimit(request,env);
+  let allowed=!!owner&&box.owner_sub===owner;
+  if(!allowed){const tok=(request.headers.get("X-Inbox-Token")||"").trim();if(/^[a-f0-9]{48}$/.test(tok)&&box.token_hash===(await sha256(tok)))allowed=true;}
+  if(!allowed)return json({error:"Alamat iki dudu duwekmu."},403);
+  const password=randomHex(8);
+  await env.DB.prepare("UPDATE inboxes SET imap_pass_hash=? WHERE id=?").bind(await sha256(address+":"+password),box.id).run();
+  return json({address,password,imap_host:String(env.IMAP_HOST||""),imap_port:Number(env.IMAP_PORT)||143,security:"None"});
+ }
+ if(url.pathname==="/api/imap/login"&&request.method==="POST"){
+  let address="",password="";try{const b=await request.json();address=String(b?.address||"").toLowerCase().trim();password=String(b?.password||"");}catch{}
+  if(!address||!password)return json({error:"Alamat/sandi kosong."},400);
+  const box=await env.DB.prepare("SELECT id,address,expires_at,imap_pass_hash FROM inboxes WHERE address=? AND expires_at>?").bind(address,Date.now()).first();
+  if(!box||!box.imap_pass_hash||box.imap_pass_hash!==(await sha256(address+":"+password)))return json({error:"Login IMAP gagal."},401);
+  const rows=await env.DB.prepare("SELECT id,sender,subject,body_text,html_body,received_at FROM messages WHERE inbox_id=? AND expires_at>? ORDER BY received_at ASC LIMIT 200").bind(box.id,Date.now()).all();
+  return json({address:box.address,expires_at:box.expires_at,messages:rows.results||[]});
  }
  if(url.pathname==="/api/logout"&&request.method==="POST"){
   const h=request.headers.get("Authorization")||"",m=h.match(/^Bearer ([a-f0-9]{64})$/);

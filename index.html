@@ -91,7 +91,8 @@ footer{padding:0 14px 24px}
 <section class="card"><div class="label">PENGATURAN</div>
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Bahasa: otomatis (Indonesia)</span><a href="./privacy.html" style="color:#f6d365">Kebijakan Privasi</a></div>
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span>Notifikasi pesan masuk</span><button class="secondary" id="notifBtn" type="button">🔔 Aktifkan</button></div><div class="status" id="notifStatus"></div>
-<div class="status">EmailMLID <span id="verLabel">v1.2.1</span> · Alamat &amp; pesan disimpen 24 jam, banjur dihapus otomatis.</div></section>
+<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span>Lebokke Gmail (IMAP)</span><button class="secondary" id="imapBtn" type="button">Gawe Sandi Aplikasi</button></div><div class="status" id="imapStatus">Kanggo alamat aktif. Sandi mung metu sepisan.</div>
+<div class="status">EmailMLID <span id="verLabel">v1.3.0</span> · Alamat &amp; pesan disimpen 24 jam, banjur dihapus otomatis.</div></section>
 </div>
 </main><footer>Private link = access to that inbox. Don't use for sensitive accounts.</footer>
 <script>
@@ -281,6 +282,16 @@ renderAddressList();
 if(new URLSearchParams(location.search).get("tab")==="inbox")showTab("Inbox");startPolling();syncAddresses();
 if(!inboxToken&&!currentAddress){const saved=loadAddresses()[0];if(saved)inboxToken=saved.token;}
 if(inboxToken){switchInbox(inboxToken);}else{createBatch(1);}
+
+$("imapBtn").addEventListener("click",async()=>{
+ const st=$("imapStatus");
+ if(!currentAddress){st.textContent="Generate alamat dhisik nang tab Email.";return;}
+ st.textContent="Gawe sandi…";
+ try{
+  const rec=loadAddresses().find(a=>a.address===currentAddress);const d=await api("/api/imap-password",{method:"POST",headers:rec&&rec.token?{"X-Inbox-Token":rec.token}:{},body:JSON.stringify({address:currentAddress})});
+  st.innerHTML="Gmail &gt; Tambah akun &gt; Lainnya &gt; alamat iki &gt; Pribadi (IMAP).<br>Nama pengguna: <b>"+d.address+"</b><br>Sandi: <b>"+d.password+"</b><br>Server IMAP: <b>"+(d.imap_host||"-")+"</b> Port: <b>"+d.imap_port+"</b> Keamanan: <b>Tidak ada (None)</b><br>Server keluar: smtp.gmail.com port 587 STARTTLS, nama pengguna/sandi akun Gmail sampeyan dhewe.";
+ }catch(e){st.textContent="Gagal: "+(e.message||e);}
+});
 </script>
 <script>
 let deferredInstallPrompt=null;
