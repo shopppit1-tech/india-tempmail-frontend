@@ -1,152 +1,94 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#5146d8">
-<title>IndiaTempMail — Temporary Email Inbox</title>
-<meta name="description" content="Create a temporary email address and check incoming messages in your browser.">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icon-192.png" type="image/png">
-<link rel="apple-touch-icon" href="./icon-192.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1026"><title>IndiaTempMail — Temporary Email Inbox</title>
+<meta name="description" content="Create up to 30 temporary email addresses. Messages kept 24 hours.">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png" type="image/png"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
-:root{--bg:#f5f6fc;--card:#fff;--ink:#17172b;--muted:#697087;--brand:#5146d8;--line:#e5e7f0}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
-header{background:linear-gradient(120deg,#4438bb,#7969ef);color:#fff;padding:22px 16px 56px}
-nav,main{max-width:900px;margin:auto}nav{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}.logo{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#ffffff25}
-.hero{text-align:center;margin:27px auto 0;max-width:650px}.hero h1{font-size:clamp(29px,6vw,42px);line-height:1.12;margin:0 0 10px}.hero p{margin:0;color:#efedff}
-main{padding:0 14px 35px;margin-top:-30px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 10px 30px #29245b0b;margin-bottom:16px}
-.label{font-size:13px;font-weight:750;color:var(--muted);margin-bottom:8px}.address-row{display:flex;gap:8px}.address{min-width:0;flex:1;border:1px solid var(--line);background:#f9f9ff;border-radius:12px;padding:13px 12px;font-weight:750;overflow-wrap:anywhere}
-button{border:0;border-radius:11px;background:var(--brand);color:white;font-weight:750;padding:12px 15px;cursor:pointer;font-size:14px}button.secondary{background:#efedff;color:#4e40c5}button:disabled{opacity:.55;cursor:wait}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.status{font-size:13px;color:var(--muted);margin-top:10px;min-height:20px}.topline{display:flex;align-items:center;justify-content:space-between;gap:10px}.topline h2{font-size:19px;margin:0}.pill{font-size:12px;background:#e9f8ef;color:#167b43;border-radius:99px;padding:5px 9px;font-weight:700}
-.empty{padding:28px 10px;text-align:center;color:var(--muted)}.mailrow{border:1px solid var(--line);padding:13px;border-radius:12px;margin-top:10px;cursor:pointer}.mailrow strong{display:block;overflow-wrap:anywhere}.mailrow small{color:var(--muted)}.preview{color:#62677b;margin-top:4px;overflow-wrap:anywhere}.message{white-space:pre-wrap;overflow-wrap:anywhere;background:#fafaff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;max-height:50vh;overflow:auto}.otp{font-size:26px;font-weight:850;letter-spacing:3px;color:var(--brand);margin:8px 0}
-.message.html-message{padding:0;border:0;background:transparent;max-height:none;overflow:visible}.email-frame{display:block;width:100%;height:65vh;min-height:360px;max-height:760px;border:1px solid var(--line);border-radius:12px;background:#fff}
-footer{text-align:center;color:var(--muted);font-size:12px;padding:0 20px 25px}
-@media(max-width:520px){.card{padding:16px}.address-row{flex-direction:column}.address-row button{width:100%}.topline{align-items:flex-start}}
-</style>
-</head>
-<body>
-<header><nav><span class="logo">✉</span> IndiaTempMail</nav><div class="hero"><h1>Your temporary inbox</h1><p>Create a disposable email address and check incoming messages in one place.</p></div></header>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:#eef1ff;background:radial-gradient(900px 500px at 80% -10%,#6d5cff55,transparent),radial-gradient(700px 500px at 0 0,#00c2ff33,transparent),linear-gradient(160deg,#070b1d,#101736 55%,#0b1026);min-height:100vh}
+header{max-width:860px;margin:auto;padding:26px 18px 6px}.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:.2px}.logo{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#7c6cff,#00c2ff);font-size:20px;box-shadow:0 10px 30px #6d5cff66}
+h1{font-size:clamp(30px,7vw,52px);line-height:1.05;margin:22px 0 8px;background:linear-gradient(90deg,#fff,#b9c6ff,#7ee7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#aab4d6;margin:0 0 18px}
+main{max-width:860px;margin:auto;padding:10px 18px 40px;display:grid;gap:16px}
+.card{background:#ffffff14;border:1px solid #ffffff24;border-radius:22px;padding:18px;backdrop-filter:blur(14px);box-shadow:0 24px 60px #0006}
+.label{font-size:12px;font-weight:800;letter-spacing:.14em;color:#93a3cf;margin-bottom:8px}
+.address-row{display:flex;gap:10px}.address{flex:1;min-width:0;background:#0a0f24cc;border:1px solid #ffffff26;border-radius:14px;padding:14px;font-weight:800;overflow-wrap:anywhere}
+button{border:0;border-radius:14px;padding:13px 16px;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(135deg,#7c6cff,#4f7cff);box-shadow:0 10px 24px #5a5cff55}button.secondary{background:#ffffff1c;box-shadow:none;border:1px solid #ffffff2a}button:disabled{opacity:.55;cursor:wait}
+.gen{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}.gen select{padding:12px;border-radius:14px;border:1px solid #ffffff2a;background:#0a0f24;color:#fff;font-weight:750}
+.status{color:#aab4d6;font-size:13px;margin-top:10px;min-height:20px}
+.addrlist{display:grid;gap:8px;margin-top:6px}.addr{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;background:#ffffff10;border:1px solid #ffffff1f;box-shadow:none;font-weight:700;overflow-wrap:anywhere}.addr.active{border-color:#7ee7ff;background:#7c6cff33}.addr small{color:#aab4d6;font-weight:600;white-space:nowrap}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:10px}h2{margin:0}.pill{background:#19c37d26;color:#5eeaa8;border:1px solid #19c37d55;padding:5px 10px;border-radius:99px;font-size:12px;font-weight:800}
+.empty{text-align:center;color:#93a3cf;padding:28px 10px}.mailrow{background:#ffffff10;border:1px solid #ffffff1f;border-radius:14px;padding:13px;margin-top:10px;cursor:pointer}.mailrow small{color:#93a3cf}.mailrow strong{display:block}.preview{color:#c3cbE8;color:#c3cbe8}
+.message{white-space:pre-wrap;overflow-wrap:anywhere;background:#0a0f24;border-radius:14px;padding:14px;margin-top:12px;max-height:50vh;overflow:auto}.message.html-message{padding:0;max-height:none;overflow:visible}.email-frame{display:block;width:100%;height:65vh;min-height:360px;border:1px solid #ffffff26;border-radius:14px;background:#fff}
+.otp{font-size:28px;font-weight:900;letter-spacing:3px;color:#7ee7ff;margin:8px 0}footer{text-align:center;color:#7783a8;font-size:12px;padding:0 18px 28px}
+@media(max-width:560px){.address-row{flex-direction:column}.address-row button,.gen button{width:100%}.gen select{flex:1}}
+</style></head><body>
+<header><div class="brand"><span class="logo">✉</span> IndiaTempMail</div>
+<h1>Temporary email,<br>instantly.</h1><p class="sub">Up to 30 addresses · each with its own inbox · kept 24 hours, then deleted.</p></header>
 <main>
-<section class="card">
-<div class="label">YOUR TEMPORARY EMAIL ADDRESS</div>
-<div class="address-row"><div class="address" id="address">Creating your inbox…</div><button id="copyBtn" class="secondary">Copy address</button></div>
-<div class="actions"><button id="newBtn">+ Generate another address</button><button id="refreshBtn" class="secondary">Refresh inbox</button></div>
-<div class="label" style="margin-top:14px">MY ADDRESSES (saved on this device, kept 24 hours)</div><select id="addressList" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#f9f9ff;font-weight:650"></select>
-<div class="status" id="status" role="status">Connecting to IndiaTempMail…</div>
-</section>
-<section class="card">
-<div class="topline"><h2>Inbox</h2><span class="pill" id="count">0 messages</span></div>
-<p style="color:var(--muted);font-size:13px;margin:6px 0 12px">Messages are kept for 24 hours, then deleted automatically. Messages refresh automatically every 10 seconds. This inbox is accessible to anyone with its private link. Do not use it for sensitive accounts.</p>
-<div id="inbox"><div class="empty">Generate an address to start.</div></div>
-</section>
-<section class="card" id="messageCard" hidden><div class="topline"><h2 id="msgSubject">Message</h2><button class="secondary" id="closeMsg">Close</button></div><div id="msgMeta" class="status"></div><div id="otpBox"></div><div id="msgBody" class="message"></div></section>
-</main>
-<footer>Some websites block disposable email addresses. OTP delivery is not guaranteed. Use responsibly.</footer>
+<section class="card"><div class="label">ACTIVE ADDRESS</div>
+<div class="address-row"><div class="address" id="address">Creating your inbox…</div><button id="copyBtn" class="secondary">Copy</button></div>
+<div class="gen"><select id="countSel" aria-label="How many addresses"><option value="1">1 address</option><option value="5">5 addresses</option><option value="10">10 addresses</option><option value="20" selected>20 addresses</option><option value="30">30 addresses</option></select>
+<button id="newBtn">Generate</button><button id="refreshBtn" class="secondary">Refresh inbox</button></div>
+<div class="status" id="status" role="status">Connecting…</div></section>
+<section class="card"><div class="topline"><h2>My addresses</h2><span class="pill" id="addrCount">0 / 30</span></div>
+<div class="addrlist" id="addressList"></div></section>
+<section class="card"><div class="topline"><h2>Inbox</h2><span class="pill" id="count">0 messages</span></div>
+<div id="inbox"><div class="empty">Waiting for incoming email…</div></div></section>
+<section class="card" id="messageCard" hidden><div class="topline"><h2 id="msgSubject">Message</h2><button class="secondary" id="closeMsg">Close</button></div>
+<div id="msgMeta" class="status"></div><div id="otpBox"></div><div id="msgBody" class="message"></div></section>
+</main><footer>Private link = access to that inbox. Don't use for sensitive accounts.</footer>
 <script>
-/* Same-origin on the Worker domain; explicit Worker URL elsewhere (GitHub Pages). */
 const API_BASE = location.hostname.endsWith(".workers.dev") ? location.origin : "https://india-tempmail-api.india-tempmail-shopppit1.workers.dev";
-const $ = id => document.getElementById(id);
-let inboxToken = new URLSearchParams(location.search).get("inbox") || "";
-let currentAddress = "";
-let poller = null;
-const STORE_KEY="india-tempmail-addresses-v1";
-function loadAddresses(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||"[]").filter(a=>a.token&&a.expires_at>Date.now());}catch{return[];}}
-function saveAddress(address,token,expires_at){const list=loadAddresses().filter(a=>a.token!==token);list.unshift({address,token,expires_at});localStorage.setItem(STORE_KEY,JSON.stringify(list.slice(0,50)));renderAddressList();}
-function renderAddressList(){const sel=$("addressList");if(!sel)return;const list=loadAddresses();sel.replaceChildren();for(const a of list){const o=document.createElement("option");o.value=a.token;o.textContent=a.address+"  ·  until "+new Date(a.expires_at).toLocaleString();if(a.token===inboxToken)o.selected=true;sel.append(o);}if(!list.length){const o=document.createElement("option");o.textContent="No address yet";sel.append(o);}}
-function configured(){return API_BASE.startsWith("https://") && !API_BASE.includes("REPLACE-WITH-YOUR-WORKER");}
-async function api(path,options={}){
- if(!configured())throw new Error("Setup incomplete: replace API_BASE in index.html with your deployed Worker URL.");
- const res=await fetch(API_BASE.replace(/\/$/,"")+path,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
- const data=await res.json().catch(()=>({error:"Unexpected server response"}));
- if(!res.ok)throw new Error(data.error||"Request failed");return data;
-}
+const $=id=>document.getElementById(id);
+let inboxToken=new URLSearchParams(location.search).get("inbox")||"",currentAddress="",poller=null;
+const STORE_KEY="india-tempmail-addresses-v1",MAX_ADDR=30;
+function loadAddresses(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||"[]").filter(a=>a.token&&a.expires_at>Date.now()).slice(0,MAX_ADDR);}catch{return[];}}
+function storeAddresses(list){localStorage.setItem(STORE_KEY,JSON.stringify(list.slice(0,MAX_ADDR)));renderAddressList();}
+function saveAddress(address,token,expires_at){const list=loadAddresses().filter(a=>a.token!==token);list.unshift({address,token,expires_at});storeAddresses(list);}
+function renderAddressList(){const box=$("addressList"),list=loadAddresses();$("addrCount").textContent=list.length+" / "+MAX_ADDR;box.replaceChildren();
+ if(!list.length){box.innerHTML='<div class="empty">No address yet — tap Generate.</div>';return;}
+ for(const a of list){const b=document.createElement("button");b.className="addr"+(a.token===inboxToken?" active":"");
+  const left=document.createElement("span");left.textContent=a.address;const right=document.createElement("small");
+  right.textContent="until "+new Date(a.expires_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+  b.append(left,right);b.onclick=()=>switchInbox(a.token,a.address);box.append(b);}}
+async function api(path,options={}){const res=await fetch(API_BASE+path,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
+ const data=await res.json().catch(()=>({error:"Unexpected server response"}));if(!res.ok)throw new Error(data.error||"Request failed");return data;}
 function setStatus(s){$("status").textContent=s;}
-async function createInbox(){
- $("newBtn").disabled=true;setStatus("Creating inbox…");
- try{
-  const d=await api("/api/new",{method:"POST",body:"{}"});
-  inboxToken=d.token;currentAddress=d.address;saveAddress(d.address,d.token,d.expires_at);
-  history.replaceState({},"","?inbox="+encodeURIComponent(inboxToken));
-  $("address").textContent=currentAddress;$("messageCard").hidden=true;
-  $("inbox").innerHTML='<div class="empty">Waiting for incoming email…</div>';
-  $("count").textContent="0 messages";setStatus("Inbox ready. Keep this private URL to access your inbox.");
-  if(poller)clearInterval(poller);await refreshInbox();poller=setInterval(refreshInbox,10000);
- }catch(e){setStatus(e.message);}
- finally{$("newBtn").disabled=false;}
-}
-async function refreshInbox(){
- if(!inboxToken){setStatus("Generate an address to get started.");return;}
- try{
-  const d=await api("/api/inbox/"+encodeURIComponent(inboxToken));
+function switchInbox(token,address){inboxToken=token;if(address){currentAddress=address;$("address").textContent=address;}
+ history.replaceState({},"","?inbox="+encodeURIComponent(token));$("messageCard").hidden=true;renderAddressList();refreshInbox();
+ if(poller)clearInterval(poller);poller=setInterval(refreshInbox,10000);}
+async function createBatch(count){
+ const existing=loadAddresses();count=Math.min(count,MAX_ADDR-existing.length);
+ if(count<=0){setStatus("Already 30 addresses. They expire automatically after 24 hours.");return;}
+ $("newBtn").disabled=true;setStatus("Creating "+count+" address"+(count>1?"es":"")+"…");
+ try{let created=[];
+  try{const d=await api("/api/new-batch",{method:"POST",body:JSON.stringify({count})});created=d.addresses||[];}
+  catch(e){if(!/not found/i.test(e.message))throw e;
+   for(let i=0;i<count;i++){created.push(await api("/api/new",{method:"POST",body:"{}"}));}}
+  const list=[...created.map(a=>({address:a.address,token:a.token,expires_at:a.expires_at})),...existing];
+  storeAddresses(list);switchInbox(created[0].token,created[0].address);
+  setStatus(created.length+" address"+(created.length>1?"es":"")+" ready. Each has its own inbox, kept 24 hours.");
+ }catch(e){setStatus(e.message);}finally{$("newBtn").disabled=false;}}
+async function refreshInbox(){if(!inboxToken)return;
+ try{const d=await api("/api/inbox/"+encodeURIComponent(inboxToken));
   currentAddress=d.address;$("address").textContent=currentAddress;saveAddress(d.address,inboxToken,d.expires_at);
   const messages=d.messages||[];$("count").textContent=messages.length+" message"+(messages.length===1?"":"s");
-  if(!messages.length){$("inbox").innerHTML='<div class="empty">No messages yet. Checking again automatically…</div>';return;}
+  if(!messages.length){$("inbox").innerHTML='<div class="empty">No messages yet. Checking automatically…</div>';return;}
   $("inbox").replaceChildren();
-  for(const m of messages){
-   const el=document.createElement("div");el.className="mailrow";
+  for(const m of messages){const el=document.createElement("div");el.className="mailrow";
    const from=document.createElement("small");from.textContent=(m.sender||"Unknown sender")+" · "+new Date(m.received_at).toLocaleString();
    const subject=document.createElement("strong");subject.textContent=m.subject||"(No subject)";
-   const preview=document.createElement("div");preview.className="preview";preview.textContent=(m.otp?"Detected OTP: "+m.otp+" · ":"")+(m.preview||"");
-   el.append(from,subject,preview);el.addEventListener("click",()=>showMessage(m.id));$("inbox").append(el);
-  }
- }catch(e){setStatus(e.message);}
-}
-function decodeQuotedPrintable(text){
- if(!/=3D|=20|=\r?\n/i.test(text))return text;
- const bytes=text.replace(/=\r?\n/g,"").replace(/=([0-9a-f]{2})/gi,(_,h)=>String.fromCharCode(parseInt(h,16)));
- let decoded;try{decoded=decodeURIComponent(escape(bytes));}catch{decoded=bytes;}
- return decoded.replace(/([a-z0-9])=[ \t]+(?=[a-z0-9])/gi,"$1").replace(/[ \t]{2,}/g," ");
-}
-function renderEmailHtml(source){
- const doc=new DOMParser().parseFromString(source,"text/html");
- doc.querySelectorAll("script,iframe,object,embed,form,base,meta,link,input,button,textarea,select,video,audio,source,svg,math").forEach(n=>n.remove());
- for(const style of doc.querySelectorAll("style"))style.textContent=style.textContent.replace(/@import[^;]+;?/gi,"").replace(/expression\s*\([^)]*\)/gi,"");
- for(const el of doc.querySelectorAll("*"))for(const attr of [...el.attributes]){
-  const name=attr.name.toLowerCase(),value=attr.value.trim();
-  if(name.startsWith("on")||["srcset","poster","background","formaction"].includes(name)){el.removeAttribute(attr.name);continue;}
-  if(name==="src"){
-   if(el.tagName==="IMG"&&(/^(https?:\/\/|data:image\/[a-z0-9.+-]+;base64,)/i.test(value)||value.startsWith("//"))){if(value.startsWith("//"))el.setAttribute("src","https:"+value);continue;}
-   el.removeAttribute(attr.name);continue;
-  }
-  if(name==="href"){
-   if(el.tagName!=="A"||!/^https?:\/\//i.test(value)){el.removeAttribute(attr.name);continue;}
-   el.setAttribute("target","_blank");el.setAttribute("rel","noopener noreferrer");continue;
-  }
-  if(name==="style"&&/(expression\s*\(|@import|behavior\s*:)/i.test(value)){el.removeAttribute(attr.name);continue;}
-  if(!["style","class","id","width","height","align","valign","cellpadding","cellspacing","border","bgcolor","color","colspan","rowspan","dir","lang","role","title","alt","target","rel"].includes(name))el.removeAttribute(attr.name);
- }
- const csp=doc.createElement("meta");csp.httpEquiv="Content-Security-Policy";csp.content="default-src 'none'; style-src 'unsafe-inline'; img-src https: http: data:; font-src data:; base-uri 'none'; form-action 'none'";doc.head.append(csp);
- const viewport=doc.createElement("meta");viewport.name="viewport";viewport.content="width=device-width,initial-scale=1";doc.head.append(viewport);
- const frame=document.createElement("iframe");frame.className="email-frame";frame.title="Email message";frame.setAttribute("sandbox","allow-popups allow-popups-to-escape-sandbox");frame.referrerPolicy="no-referrer";frame.srcdoc="<!doctype html>"+doc.documentElement.outerHTML;return frame;
-}
-function renderMessageBody(raw){
- const box=$("msgBody");box.replaceChildren();const text=decodeQuotedPrintable(raw);
- if(/<!doctype html|<html\b|<body\b|<table\b/i.test(text)){box.className="message html-message";box.append(renderEmailHtml(text));return;}
- box.className="message";const re=/https?:\/\/[^\s<>"'`]+/gi;let last=0,m;
- while((m=re.exec(text))){box.append(document.createTextNode(text.slice(last,m.index)));let url=m[0],tail="";while(/[),.;!?\]}]$/.test(url)){tail=url.slice(-1)+tail;url=url.slice(0,-1);}try{const parsed=new URL(url);if(parsed.protocol!=="http:"&&parsed.protocol!=="https:")throw new Error("Invalid link");const a=document.createElement("a");a.href=parsed.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=url;box.append(a);}catch{box.append(document.createTextNode(url));}if(tail)box.append(document.createTextNode(tail));last=m.index+m[0].length;}
- box.append(document.createTextNode(text.slice(last)));
-}
-async function showMessage(id){
- try{
-  const m=await api("/api/message/"+encodeURIComponent(inboxToken)+"/"+encodeURIComponent(id));
-  $("messageCard").hidden=false;$("msgSubject").textContent=m.subject||"(No subject)";
-  $("msgMeta").textContent=(m.sender||"Unknown sender")+" · "+new Date(m.received_at).toLocaleString();
-  $("otpBox").replaceChildren();
-  if(m.otp){const code=document.createElement("div");code.className="otp";code.textContent=m.otp;const copy=document.createElement("button");copy.className="secondary";copy.textContent="Copy OTP";copy.onclick=async()=>{try{await navigator.clipboard.writeText(m.otp);setStatus("OTP copied.");}catch{setStatus("Select and copy the OTP manually.");}};$("otpBox").append(code,copy);}
-  renderMessageBody(m.body_text||"(No readable text body found)");
-  $("messageCard").scrollIntoView({behavior:"smooth",block:"start"});
- }catch(e){setStatus(e.message);}
-}
-$("newBtn").addEventListener("click",createInbox);
-$("addressList").addEventListener("change",e=>{if(!e.target.value)return;inboxToken=e.target.value;history.replaceState({},"","?inbox="+encodeURIComponent(inboxToken));$("messageCard").hidden=true;refreshInbox();if(poller)clearInterval(poller);poller=setInterval(refreshInbox,10000);});
+   const preview=document.createElement("div");preview.className="preview";preview.textContent=(m.otp?"OTP: "+m.otp+" · ":"")+(m.preview||"");
+   el.append(from,subject,preview);el.onclick=()=>showMessage(m.id);$("inbox").append(el);}
+ }catch(e){setStatus(e.message);}}
+
+$("newBtn").addEventListener("click",()=>createBatch(Number($("countSel").value)||1));
 $("refreshBtn").addEventListener("click",refreshInbox);
-$("copyBtn").addEventListener("click",async()=>{if(!currentAddress)return;try{await navigator.clipboard.writeText(currentAddress);setStatus("Email address copied.");}catch{setStatus("Copy unavailable. Select the address manually.");}});
+$("copyBtn").addEventListener("click",async()=>{if(!currentAddress)return;try{await navigator.clipboard.writeText(currentAddress);setStatus("Address copied.");}catch{setStatus("Copy unavailable — select the address manually.");}});
 $("closeMsg").addEventListener("click",()=>$("messageCard").hidden=true);
 renderAddressList();
 if(!inboxToken){const saved=loadAddresses()[0];if(saved)inboxToken=saved.token;}
-if(inboxToken){refreshInbox();poller=setInterval(refreshInbox,10000);}else{createInbox();}
+if(inboxToken){switchInbox(inboxToken);}else{createBatch(1);}
 </script>
-<script>if("serviceWorker" in navigator && location.protocol==="https:"){navigator.serviceWorker.register(new URL("./sw.js", location.href), {scope: new URL("./", location.href).pathname}).catch(()=>{});}</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register(new URL("./sw.js",location.href),{scope:new URL("./",location.href).pathname}).catch(()=>{});}</script>
 </body></html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = "india-tempmail-shell-v3";
+const CACHE_NAME = "india-tempmail-shell-v4";
 const APP_BASE = new URL("./", self.location.href).pathname;
 const SHELL = [APP_BASE, `${APP_BASE}manifest.webmanifest`, `${APP_BASE}icon-192.png`, `${APP_BASE}icon-512.png`];
 
