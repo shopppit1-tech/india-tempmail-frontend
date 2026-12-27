@@ -24,6 +24,12 @@ button{border:0;border-radius:14px;padding:13px 16px;font-weight:800;cursor:poin
 </style></head><body>
 <header><div class="brand"><span class="logo">✉</span> Email<span style="color:#f6d365">MLID</span> 👑 <span style="margin-left:auto;border:1px solid #d4af37;color:#f6d365;border-radius:99px;padding:5px 12px;font-size:12px">👑 PREMIUM</span><button id="installBtn" type="button">⬇ Install</button></div><p id="installHint" role="status"></p>
 <p class="sub" style="margin:4px 0 0 48px">Temporary Email Premium</p>
+<div id="accountBar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 0 48px">
+<span id="userChip" hidden style="display:inline-flex;gap:8px;align-items:center;background:#ffffff14;border:1px solid #d4af3755;border-radius:99px;padding:5px 12px 5px 5px;font-size:13px;font-weight:700"><img id="userPic" alt="" width="26" height="26" style="border-radius:50%"><span id="userName"></span></span>
+<span id="gisBtn"></span>
+<button id="loginBtn" type="button" hidden>Login Google</button>
+<button id="logoutBtn" type="button" class="secondary" hidden style="padding:9px 14px;border-radius:99px;font-size:13px">Keluar</button>
+<span id="loginHint" style="color:#aab4d6;font-size:13px"></span></div>
 <h1>Sekali Generate,<br>Langsung Pakai.</h1><p class="sub">30 alamat email aktif untuk verifikasi, daftar akun, dan kebutuhan lainnya.</p>
 <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:6px">
 <div class="card" style="padding:12px;text-align:center"><b style="color:#f6d365;font-size:20px">30</b><br><small>Alamat Email</small></div>
@@ -41,18 +47,25 @@ button{border:0;border-radius:14px;padding:13px 16px;font-weight:800;cursor:poin
 <div id="inbox"><div class="empty">Waiting for incoming email…</div></div></section>
 <section class="card" id="messageCard" hidden><div class="topline"><h2 id="msgSubject">Message</h2><button class="secondary" id="closeMsg">Close</button></div>
 <div id="msgMeta" class="status"></div><div id="otpBox"></div><div id="msgBody" class="message"></div></section>
+<section class="card"><div class="label">PENGATURAN</div>
+<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Bahasa: otomatis (Indonesia)</span><a href="./privacy.html" style="color:#f6d365">Kebijakan Privasi</a></div>
+<div class="status">EmailMLID <span id="verLabel">v1.0.0</span> · Alamat &amp; pesan disimpen 24 jam, banjur dihapus otomatis.</div></section>
 </main><footer>Private link = access to that inbox. Don't use for sensitive accounts.</footer>
 <script>
 const API_BASE = location.hostname.endsWith(".workers.dev") ? location.origin : "https://india-tempmail-api.india-tempmail-shopppit1.workers.dev";
 const $=id=>document.getElementById(id);
 let inboxToken=new URLSearchParams(location.search).get("inbox")||"",currentAddress="",poller=null,refreshing=false,lastInboxSig="",lastListSig="",addrCache=null;
-const STORE_KEY="emailmlid-addresses-v1",MAX_ADDR=30;
-function loadAddresses(){if(addrCache)return addrCache;try{addrCache=JSON.parse(localStorage.getItem(STORE_KEY)||"[]").filter(a=>a.token&&a.expires_at>Date.now()).slice(0,MAX_ADDR);}catch{addrCache=[];}return addrCache;}
-function storeAddresses(list){addrCache=list.slice(0,MAX_ADDR);localStorage.setItem(STORE_KEY,JSON.stringify(addrCache));renderAddressList();}
-function saveAddress(address,token,expires_at){const list=loadAddresses().filter(a=>a.token!==token);list.unshift({address,token,expires_at});storeAddresses(list);}
-function renderAddressList(){const box=$("addressList"),list=loadAddresses();const sig=list.map(a=>a.token).join(",")+"|"+inboxToken;if(sig===lastListSig)return;lastListSig=sig;$("addrCount").textContent=list.length+" / "+MAX_ADDR;box.replaceChildren();const frag=document.createDocumentFragment();
+const MAX_ADDR=30;
+let sessionToken=localStorage.getItem("emailmlid-session-v1")||"",currentUser=null;
+try{currentUser=JSON.parse(localStorage.getItem("emailmlid-user-v1")||"null");}catch{}
+function storeKey(){return "emailmlid-addresses-v1"+(currentUser&&currentUser.email?":"+currentUser.email.toLowerCase():"");}
+const STORE_KEY=storeKey();
+function loadAddresses(){if(addrCache)return addrCache;try{addrCache=JSON.parse(localStorage.getItem(storeKey())||"[]").filter(a=>(a.token||a.address)&&a.expires_at>Date.now()).slice(0,MAX_ADDR);}catch{addrCache=[];}return addrCache;}
+function storeAddresses(list){addrCache=list.slice(0,MAX_ADDR);localStorage.setItem(storeKey(),JSON.stringify(addrCache));renderAddressList();}
+function saveAddress(address,token,expires_at){const list=loadAddresses().filter(a=>a.address!==address);list.unshift({address,token,expires_at});storeAddresses(list);}
+function renderAddressList(){const box=$("addressList"),list=loadAddresses();const sig=list.map(a=>a.address).join(",")+"|"+currentAddress;if(sig===lastListSig)return;lastListSig=sig;$("addrCount").textContent=list.length+" / "+MAX_ADDR;box.replaceChildren();const frag=document.createDocumentFragment();
  if(!list.length){box.innerHTML='<div class="empty">No address yet — tap Generate.</div>';return;}
- list.forEach((a,i)=>{const row=document.createElement("div");row.className="addr"+(a.token===inboxToken?" active":"");row.style.cursor="pointer";
+ list.forEach((a,i)=>{const row=document.createElement("div");row.className="addr"+(a.address===currentAddress?" active":"");row.style.cursor="pointer";
   const num=document.createElement("small");num.textContent=String(i+1).padStart(2,"0");num.style.color="#f6d365";
   const av=document.createElement("span");av.textContent=(a.address[0]||"e").toUpperCase();
   av.style.cssText="width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:850;color:#fff;background:hsl("+((i*67)%360)+" 70% 45%)";
@@ -62,13 +75,13 @@ function renderAddressList(){const box=$("addressList"),list=loadAddresses();con
   const cp=document.createElement("button");cp.className="secondary";cp.textContent="⧉";cp.title="Salin";
   cp.onclick=e=>{e.stopPropagation();navigator.clipboard?.writeText(a.address);setStatus("Disalin: "+a.address);};
   const del=document.createElement("button");del.className="secondary";del.textContent="🗑";del.title="Hapus dari daftar";
-  del.onclick=e=>{e.stopPropagation();storeAddresses(loadAddresses().filter(x=>x.token!==a.token));};
+  del.onclick=e=>{e.stopPropagation();storeAddresses(loadAddresses().filter(x=>x.address!==a.address));};
   row.append(num,av,left,cp,del);row.onclick=()=>switchInbox(a.token,a.address);frag.append(row);});box.append(frag);}
-async function api(path,options={}){const res=await fetch(API_BASE+path,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
+async function api(path,options={}){const res=await fetch(API_BASE+path,{...options,headers:{"Content-Type":"application/json",...(sessionToken?{Authorization:"Bearer "+sessionToken}:{}),...(options.headers||{})}});
  const data=await res.json().catch(()=>({error:"Unexpected server response"}));if(!res.ok)throw new Error(data.error||"Request failed");return data;}
 function setStatus(s){$("status").textContent=s;}
 function switchInbox(token,address){inboxToken=token;if(address){currentAddress=address;$("address").textContent=address;}
- lastInboxSig="";history.replaceState({},"","?inbox="+encodeURIComponent(token));$("messageCard").hidden=true;renderAddressList();refreshInbox();
+ lastInboxSig="";if(token)history.replaceState({},"","?inbox="+encodeURIComponent(token));$("messageCard").hidden=true;renderAddressList();refreshInbox();
  if(poller)clearInterval(poller);poller=setInterval(()=>{if(!document.hidden)refreshInbox();},30000);}
 async function createBatch(count){
  const existing=loadAddresses();count=Math.min(count,MAX_ADDR-existing.length);
@@ -82,9 +95,9 @@ async function createBatch(count){
   storeAddresses(list);switchInbox(created[0].token,created[0].address);
   setStatus(created.length+" address"+(created.length>1?"es":"")+" ready. Each has its own inbox, kept 24 hours.");
  }catch(e){setStatus(e.message);}finally{$("newBtn").disabled=false;}}
-async function refreshInbox(){if(!inboxToken||refreshing)return;refreshing=true;
- try{const d=await api("/api/inbox/"+encodeURIComponent(inboxToken));
-  if(d.address!==currentAddress){currentAddress=d.address;$("address").textContent=currentAddress;saveAddress(d.address,inboxToken,d.expires_at);}
+async function refreshInbox(){if((!inboxToken&&!currentAddress)||refreshing)return;refreshing=true;
+ try{const d=await api(inboxToken?"/api/inbox/"+encodeURIComponent(inboxToken):"/api/my-inbox/"+encodeURIComponent(currentAddress));
+  if(d.address!==currentAddress||inboxToken){currentAddress=d.address;$("address").textContent=currentAddress;saveAddress(d.address,inboxToken,d.expires_at);}
   const messages=d.messages||[];$("count").textContent=messages.length+" message"+(messages.length===1?"":"s");
   const sig=messages.map(m=>m.id).join(",");
   if(sig===lastInboxSig)return;lastInboxSig=sig;
@@ -97,7 +110,7 @@ async function refreshInbox(){if(!inboxToken||refreshing)return;refreshing=true;
    el.append(from,subject,preview);el.onclick=()=>showMessage(m.id);frag.append(el);}$("inbox").append(frag);
  }catch(e){setStatus(e.message);}finally{refreshing=false;}}
 
-async function showMessage(id){try{const m=await api("/api/message/"+encodeURIComponent(inboxToken)+"/"+id);
+async function showMessage(id){try{const m=await api(inboxToken?"/api/message/"+encodeURIComponent(inboxToken)+"/"+id:"/api/my-message/"+encodeURIComponent(currentAddress)+"/"+id);
  $("msgSubject").textContent=m.subject||"(No subject)";
  $("msgMeta").textContent=(m.sender||"")+" · "+new Date(m.received_at).toLocaleString();
  $("otpBox").innerHTML=m.otp?'<div class="otp"></div>':"";if(m.otp)$("otpBox").firstChild.textContent=m.otp;
@@ -112,8 +125,49 @@ $("copyBtn").addEventListener("click",async()=>{if(!currentAddress)return;try{aw
 $("copyAllBtn").addEventListener("click",async()=>{const all=loadAddresses().map(a=>a.address).join("\n");if(all){await navigator.clipboard?.writeText(all);setStatus(loadAddresses().length+" alamat disalin.");}});
 $("closeMsg").addEventListener("click",()=>$("messageCard").hidden=true);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshInbox();});
+// --- Login Google (sesi + data kapisah per akun) ---
+function showUser(){
+ const chip=$("userChip"),lb=$("loginBtn"),lo=$("logoutBtn"),gis=$("gisBtn");
+ if(currentUser){chip.hidden=false;$("userName").textContent=currentUser.name||currentUser.email;$("userPic").src=currentUser.picture||"";$("userPic").hidden=!currentUser.picture;lo.hidden=false;lb.hidden=true;gis.hidden=true;$("loginHint").textContent="Data alamat kapisah kanggo akun iki.";}
+ else{chip.hidden=true;lo.hidden=true;gis.hidden=false;}
+}
+async function afterLogin(session,user){
+ sessionToken=session;currentUser=user;
+ localStorage.setItem("emailmlid-session-v1",session);localStorage.setItem("emailmlid-user-v1",JSON.stringify(user));
+ addrCache=null;lastListSig="";lastInboxSig="";showUser();
+ try{const me=await api("/api/me");const server=(me.addresses||[]).map(a=>({address:a.address,token:"",expires_at:a.expires_at}));
+  const local=loadAddresses();const merged=[...local];for(const a of server)if(!merged.some(x=>x.address===a.address))merged.push(a);
+  storeAddresses(merged.slice(0,MAX_ADDR));}catch{}
+ const first=loadAddresses()[0];
+ if(first)switchInbox(first.token||"",first.address);else createBatch(1);
+ const q=new URLSearchParams(location.search);
+ if(q.get("return")==="app")location.href="emailmlid://auth?session="+encodeURIComponent(session)+"&email="+encodeURIComponent(user.email||"")+"&name="+encodeURIComponent(user.name||"")+"&picture="+encodeURIComponent(user.picture||"");
+}
+async function handleCredential(resp){
+ try{const d=await api("/api/auth/google",{method:"POST",body:JSON.stringify({credential:resp.credential})});await afterLogin(d.session,d.user);setStatus("Login minangka "+(d.user.email||""));}
+ catch(e){$("loginHint").textContent=e.message;}
+}
+async function initAuth(){
+ showUser();
+ // sesi saka APK (deep link) disimpen native menyang localStorage sadurunge kaca dimuat
+ if(sessionToken&&currentUser){try{const me=await api("/api/me");currentUser=me.user;localStorage.setItem("emailmlid-user-v1",JSON.stringify(me.user));showUser();}catch{sessionToken="";currentUser=null;localStorage.removeItem("emailmlid-session-v1");localStorage.removeItem("emailmlid-user-v1");addrCache=null;showUser();}}
+ let cfg={};try{cfg=await api("/api/config");}catch{}
+ if(currentUser)return;
+ if(window.EmailMLIDNative&&window.EmailMLIDNative.openLogin){const lb=$("loginBtn");lb.hidden=false;lb.onclick=()=>window.EmailMLIDNative.openLogin();return;}
+ if(cfg.google_client_id){
+  const sc=document.createElement("script");sc.src="https://accounts.google.com/gsi/client";sc.async=true;
+  sc.onload=()=>{google.accounts.id.initialize({client_id:cfg.google_client_id,callback:handleCredential});
+   google.accounts.id.renderButton($("gisBtn"),{theme:"filled_black",size:"large",text:"signin_with",shape:"pill"});};
+  document.head.append(sc);
+ }else{$("loginHint").textContent="Login Google lagi disiyapke.";}
+}
+$("logoutBtn").addEventListener("click",async()=>{try{await api("/api/logout",{method:"POST",body:"{}"});}catch{}
+ sessionToken="";currentUser=null;localStorage.removeItem("emailmlid-session-v1");localStorage.removeItem("emailmlid-user-v1");
+ addrCache=null;lastListSig="";inboxToken="";currentAddress="";showUser();initAuth();
+ const saved=loadAddresses()[0];if(saved)switchInbox(saved.token||"",saved.address);else createBatch(1);});
+initAuth();
 renderAddressList();
-if(!inboxToken){const saved=loadAddresses()[0];if(saved)inboxToken=saved.token;}
+if(!inboxToken&&!currentAddress){const saved=loadAddresses()[0];if(saved)inboxToken=saved.token;}
 if(inboxToken){switchInbox(inboxToken);}else{createBatch(1);}
 </script>
 <script>
