@@ -31,25 +31,30 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 20px 25px}
 <main>
 <section class="card">
 <div class="label">YOUR TEMPORARY EMAIL ADDRESS</div>
-<div class="address-row"><div class="address" id="address">Preparing inbox…</div><button id="copyBtn" class="secondary">Copy address</button></div>
-<div class="actions"><button id="newBtn">Generate new address</button><button id="refreshBtn" class="secondary">Refresh inbox</button></div>
-<div class="status" id="status" role="status">Set your Worker URL in this file, then deploy the backend.</div>
+<div class="address-row"><div class="address" id="address">Creating your inbox…</div><button id="copyBtn" class="secondary">Copy address</button></div>
+<div class="actions"><button id="newBtn">+ Generate another address</button><button id="refreshBtn" class="secondary">Refresh inbox</button></div>
+<div class="label" style="margin-top:14px">MY ADDRESSES (saved on this device, kept 24 hours)</div><select id="addressList" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#f9f9ff;font-weight:650"></select>
+<div class="status" id="status" role="status">Connecting to IndiaTempMail…</div>
 </section>
 <section class="card">
 <div class="topline"><h2>Inbox</h2><span class="pill" id="count">0 messages</span></div>
-<p style="color:var(--muted);font-size:13px;margin:6px 0 12px">Messages refresh automatically every 10 seconds. This inbox is accessible to anyone with its private link. Do not use it for sensitive accounts.</p>
+<p style="color:var(--muted);font-size:13px;margin:6px 0 12px">Messages are kept for 24 hours, then deleted automatically. Messages refresh automatically every 10 seconds. This inbox is accessible to anyone with its private link. Do not use it for sensitive accounts.</p>
 <div id="inbox"><div class="empty">Generate an address to start.</div></div>
 </section>
 <section class="card" id="messageCard" hidden><div class="topline"><h2 id="msgSubject">Message</h2><button class="secondary" id="closeMsg">Close</button></div><div id="msgMeta" class="status"></div><div id="otpBox"></div><div id="msgBody" class="message"></div></section>
 </main>
 <footer>Some websites block disposable email addresses. OTP delivery is not guaranteed. Use responsibly.</footer>
 <script>
-/* IMPORTANT: replace this URL after deploying worker.js */
-const API_BASE = "https://india-tempmail-api.india-tempmail-shopppit1.workers.dev";
+/* Same-origin on the Worker domain; explicit Worker URL elsewhere (GitHub Pages). */
+const API_BASE = location.hostname.endsWith(".workers.dev") ? location.origin : "https://india-tempmail-api.india-tempmail-shopppit1.workers.dev";
 const $ = id => document.getElementById(id);
 let inboxToken = new URLSearchParams(location.search).get("inbox") || "";
 let currentAddress = "";
 let poller = null;
+const STORE_KEY="india-tempmail-addresses-v1";
+function loadAddresses(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||"[]").filter(a=>a.token&&a.expires_at>Date.now());}catch{return[];}}
+function saveAddress(address,token,expires_at){const list=loadAddresses().filter(a=>a.token!==token);list.unshift({address,token,expires_at});localStorage.setItem(STORE_KEY,JSON.stringify(list.slice(0,50)));renderAddressList();}
+function renderAddressList(){const sel=$("addressList");if(!sel)return;const list=loadAddresses();sel.replaceChildren();for(const a of list){const o=document.createElement("option");o.value=a.token;o.textContent=a.address+"  ·  until "+new Date(a.expires_at).toLocaleString();if(a.token===inboxToken)o.selected=true;sel.append(o);}if(!list.length){const o=document.createElement("option");o.textContent="No address yet";sel.append(o);}}
 function configured(){return API_BASE.startsWith("https://") && !API_BASE.includes("REPLACE-WITH-YOUR-WORKER");}
 async function api(path,options={}){
  if(!configured())throw new Error("Setup incomplete: replace API_BASE in index.html with your deployed Worker URL.");
@@ -62,7 +67,7 @@ async function createInbox(){
  $("newBtn").disabled=true;setStatus("Creating inbox…");
  try{
   const d=await api("/api/new",{method:"POST",body:"{}"});
-  inboxToken=d.token;currentAddress=d.address;
+  inboxToken=d.token;currentAddress=d.address;saveAddress(d.address,d.token,d.expires_at);
   history.replaceState({},"","?inbox="+encodeURIComponent(inboxToken));
   $("address").textContent=currentAddress;$("messageCard").hidden=true;
   $("inbox").innerHTML='<div class="empty">Waiting for incoming email…</div>';
@@ -75,7 +80,7 @@ async function refreshInbox(){
  if(!inboxToken){setStatus("Generate an address to get started.");return;}
  try{
   const d=await api("/api/inbox/"+encodeURIComponent(inboxToken));
-  currentAddress=d.address;$("address").textContent=currentAddress;
+  currentAddress=d.address;$("address").textContent=currentAddress;saveAddress(d.address,inboxToken,d.expires_at);
   const messages=d.messages||[];$("count").textContent=messages.length+" message"+(messages.length===1?"":"s");
   if(!messages.length){$("inbox").innerHTML='<div class="empty">No messages yet. Checking again automatically…</div>';return;}
   $("inbox").replaceChildren();
@@ -135,10 +140,13 @@ async function showMessage(id){
  }catch(e){setStatus(e.message);}
 }
 $("newBtn").addEventListener("click",createInbox);
+$("addressList").addEventListener("change",e=>{if(!e.target.value)return;inboxToken=e.target.value;history.replaceState({},"","?inbox="+encodeURIComponent(inboxToken));$("messageCard").hidden=true;refreshInbox();if(poller)clearInterval(poller);poller=setInterval(refreshInbox,10000);});
 $("refreshBtn").addEventListener("click",refreshInbox);
 $("copyBtn").addEventListener("click",async()=>{if(!currentAddress)return;try{await navigator.clipboard.writeText(currentAddress);setStatus("Email address copied.");}catch{setStatus("Copy unavailable. Select the address manually.");}});
 $("closeMsg").addEventListener("click",()=>$("messageCard").hidden=true);
-if(inboxToken){refreshInbox();poller=setInterval(refreshInbox,10000);}else{$("address").textContent="Ready to generate";setStatus("Deploy the Worker and set API_BASE to begin.");}
+renderAddressList();
+if(!inboxToken){const saved=loadAddresses()[0];if(saved)inboxToken=saved.token;}
+if(inboxToken){refreshInbox();poller=setInterval(refreshInbox,10000);}else{createInbox();}
 </script>
 <script>if("serviceWorker" in navigator && location.protocol==="https:"){navigator.serviceWorker.register(new URL("./sw.js", location.href), {scope: new URL("./", location.href).pathname}).catch(()=>{});}</script>
 </body></html>
