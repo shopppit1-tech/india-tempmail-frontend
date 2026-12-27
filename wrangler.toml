@@ -12,6 +12,8 @@ run_worker_first = ["/icon-192.png", "/icon-512.png"]
 MAIL_DOMAIN = "unduhvideo.web.id"
 INBOX_TTL_HOURS = "24"
 MESSAGE_TTL_HOURS = "24"
+IMAP_HOST = "fi21.bot-hosting.cloud"
+IMAP_PORT = "26098"
 
 [[d1_databases]]
 binding = "DB"
