@@ -1,4 +1,4 @@
-const CACHE_NAME = "india-tempmail-shell-v4";
+const CACHE_NAME = "emailmlid-shell-v1";
 const APP_BASE = new URL("./", self.location.href).pathname;
 const SHELL = [APP_BASE, `${APP_BASE}manifest.webmanifest`, `${APP_BASE}icon-192.png`, `${APP_BASE}icon-512.png`];
 
@@ -11,7 +11,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("india-tempmail-shell-") && key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("emailmlid-shell-")||key.startsWith("india-tempmail-shell-") && key !== CACHE_NAME).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });

@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "IndiaTempMail — Temporary Email Inbox",
-  "short_name": "IndiaTempMail",
+  "name": "EmailMLID — Temporary Email Inbox",
+  "short_name": "EmailMLID",
   "description": "Buat alamat email sementara dan periksa pesan masuk.",
   "start_url": "./",
   "scope": "./",
