@@ -1,6 +1,6 @@
-const CACHE_NAME = "emailmlid-shell-v4";
+const CACHE_NAME = "emailmlid-shell-v5";
 const APP_BASE = new URL("./", self.location.href).pathname;
-const SHELL = [APP_BASE, `${APP_BASE}manifest.webmanifest`, `${APP_BASE}icon-192.svg`, `${APP_BASE}icon-512.svg`, `${APP_BASE}icon-192.png`, `${APP_BASE}icon-512.png`];
+const SHELL = [APP_BASE, `${APP_BASE}manifest.webmanifest`, `${APP_BASE}icon-192.png`, `${APP_BASE}icon-512.png`];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
 });
