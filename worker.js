@@ -52,6 +52,8 @@ function ensureSchema(env){
   ]);
   const cols=await env.DB.prepare("PRAGMA table_info(inboxes)").all();
   if(!(cols.results||[]).some(c=>c.name==="owner_sub"))await env.DB.prepare("ALTER TABLE inboxes ADD COLUMN owner_sub TEXT NOT NULL DEFAULT ''").run();
+  const mcols=await env.DB.prepare("PRAGMA table_info(messages)").all();
+  if(!(mcols.results||[]).some(c=>c.name==="html_body"))await env.DB.prepare("ALTER TABLE messages ADD COLUMN html_body TEXT NOT NULL DEFAULT ''").run();
  })().catch(e=>{schemaReady=null;throw e;});
  return schemaReady;
 }
@@ -195,6 +197,7 @@ export default {
  async fetch(request,env){try{const url=new URL(request.url);if(url.pathname==="/privacy.html"||url.pathname==="/privacy")return new Response(PRIVACY_HTML,{headers:{"Content-Type":"text/html; charset=utf-8"}});if(url.pathname==="/icon-192.png")return iconResponse(ICON_192_B64);if(url.pathname==="/icon-512.png")return iconResponse(ICON_512_B64);if(!url.pathname.startsWith("/api/")&&env.ASSETS)return await env.ASSETS.fetch(request);return await api(request,env,url);}catch(e){return json({error:"Server error. Check Worker logs and D1 setup."},500);}},
  async email(message,env){
   try{
+   await ensureSchema(env);
    const recipient=String(message.to||"").toLowerCase(),addrParts=recipient.split("@"),local=addrParts[0]||"",domain=addrParts[1]||"",alias=(local.startsWith("inbox-")?local.slice(6):"inbox-"+local)+"@"+domain;
    const box=await env.DB.prepare("SELECT id FROM inboxes WHERE (lower(address)=? OR lower(address)=?) AND expires_at>?").bind(recipient,alias,Date.now()).first();
    if(!box){message.setReject("Temporary inbox does not exist or has expired.");return;}
@@ -202,8 +205,8 @@ export default {
    const sender=headerValue(parsed.headers,"From")||String(message.from||"Unknown sender");
 	  const body=parsed.body_text,displayBody=parsed.html_body||body,otp=findOtp(body),preview=body.replace(/\s+/g," ").trim().slice(0,240);
 	  const now=Date.now(),ttl=Math.max(1,Math.min(24,Number(env.MESSAGE_TTL_HOURS)||24))*3600000;
-	  await env.DB.prepare("INSERT INTO messages (inbox_id,sender,subject,body_text,preview,otp,received_at,expires_at) VALUES (?,?,?,?,?,?,?,?)")
-	   .bind(box.id,sender.slice(0,320),subject.slice(0,500),displayBody,preview,otp,now,now+ttl).run();
+	  await env.DB.prepare("INSERT INTO messages (inbox_id,sender,subject,body_text,html_body,preview,otp,received_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?)")
+	   .bind(box.id,sender.slice(0,320),subject.slice(0,500),body,parsed.html_body||'',preview,otp,now,now+ttl).run();
   }catch(e){message.setReject("Temporary inbox processing failed.");}
  },
  async scheduled(event,env,ctx){ctx.waitUntil((async()=>{const now=Date.now();await env.DB.prepare("DELETE FROM messages WHERE expires_at<=?").bind(now).run();await env.DB.prepare("DELETE FROM inboxes WHERE expires_at<=?").bind(now).run();await env.DB.prepare("DELETE FROM create_events WHERE created_at<?").bind(now-86400000).run();await env.DB.prepare("DELETE FROM sessions WHERE expires_at<=?").bind(now).run();})());}
