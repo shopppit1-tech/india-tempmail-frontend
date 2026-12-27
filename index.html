@@ -91,8 +91,8 @@ footer{padding:0 14px 24px}
 <section class="card"><div class="label">PENGATURAN</div>
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Bahasa: otomatis (Indonesia)</span><a href="./privacy.html" style="color:#f6d365">Kebijakan Privasi</a></div>
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span>Notifikasi pesan masuk</span><button class="secondary" id="notifBtn" type="button">🔔 Aktifkan</button></div><div class="status" id="notifStatus"></div>
-<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span>Lebokke Gmail (IMAP)</span><button class="secondary" id="imapBtn" type="button">Gawe Sandi Aplikasi</button></div><div class="status" id="imapStatus">Kanggo alamat aktif. Sandi mung metu sepisan.</div><div class="status" id="imapInfo">Server IMAP lagi dimuat…</div>
-<div class="status">EmailMLID <span id="verLabel">v1.3.3</span> · Alamat &amp; pesan disimpen 24 jam, banjur dihapus otomatis.</div></section>
+<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span>Masukkan ke Gmail (IMAP)</span><button class="secondary" id="imapBtn" type="button">Buat Sandi Aplikasi</button></div><div class="status" id="imapStatus">Untuk alamat aktif. Sandi hanya muncul sekali.</div><div class="status" id="imapInfo">Server IMAP sedang dimuat…</div>
+<div class="status">EmailMLID <span id="verLabel">v1.4.0</span> · Alamat &amp; pesan disimpan 24 jam, lalu dihapus otomatis.</div></section>
 </div>
 </main><footer>Private link = access to that inbox. Don't use for sensitive accounts.</footer>
 <script>
@@ -132,7 +132,7 @@ function renderAddressList(){const box=$("addressList"),list=loadAddresses();con
    }catch(err){del.disabled=false;setStatus("Gagal hapus alamat: "+err.message);}};
   row.append(num,av,left,cp,del);row.onclick=()=>{switchInbox(a.token,a.address);showTab("Inbox");};frag.append(row);});box.append(frag);}
 async function api(path,options={}){const res=await fetch(API_BASE+path,{...options,headers:{"Content-Type":"application/json",...(sessionToken?{Authorization:"Bearer "+sessionToken}:{"X-Guest-Id":guestId()}),...(options.headers||{})}});
- const data=await res.json().catch(()=>({error:"Unexpected server response"}));if(!res.ok)throw new Error(data.error||"Request failed");return data;}
+ const data=await res.json().catch(()=>({error:"Unexpected server response"}));if(!res.ok){const e=new Error(data.error||"Permintaan gagal");e.status=res.status;throw e;}return data;}
 function setStatus(s){$("status").textContent=s;}
 function switchInbox(token,address){inboxToken=token||"";if(address){currentAddress=address;$("address").textContent=address;}
  lastInboxSig="";{const q=new URLSearchParams(location.search);if(token)q.set("inbox",token);else q.delete("inbox");if(currentAddress)q.set("addr",currentAddress);history.replaceState({},"","?"+q.toString());}$("messageCard").hidden=true;renderAddressList();refreshInbox();startPolling();}
@@ -155,7 +155,7 @@ async function syncAddresses(){
  }catch{}finally{syncing=false;}}
 async function createBatch(count){
  const existing=loadAddresses();count=Math.min(count,maxAddr()-existing.length);
- if(count<=0){setStatus("Wis tekan batas alamat aktif. Kadaluwarsa otomatis 24 jam.");return;}
+ if(count<=0){setStatus("Sudah mencapai batas alamat aktif. Kedaluwarsa otomatis 24 jam.");return;}
  $("newBtn").disabled=true;setStatus("Creating "+count+" address"+(count>1?"es":"")+"…");
  try{let created=[];
   try{const d=await api("/api/new-batch",{method:"POST",body:JSON.stringify({count})});created=d.addresses||[];}
@@ -171,11 +171,11 @@ let seenMsgIds=null;
 function loadSeen(){if(seenMsgIds)return seenMsgIds;try{seenMsgIds=new Set(JSON.parse(localStorage.getItem("emailmlid-seen-msgs-v1")||"null"));}catch{seenMsgIds=null;}return seenMsgIds;}
 function saveSeen(){try{localStorage.setItem("emailmlid-seen-msgs-v1",JSON.stringify([...seenMsgIds].slice(-200)));}catch{}}
 function updateNotifUI(){const b=$("notifBtn"),st=$("notifStatus");if(!b)return;
- if(window.EmailMLIDNative&&window.EmailMLIDNative.notify){b.textContent="🔔 Aktif";st.textContent="Notifikasi aplikasi aktif nalika pesan anyar mlebu.";return;}
+ if(window.EmailMLIDNative&&window.EmailMLIDNative.notify){b.textContent="🔔 Aktif";st.textContent="Notifikasi aplikasi aktif saat pesan baru masuk.";return;}
  if(!("Notification" in window)){b.disabled=true;b.textContent="Ora didhukung";st.textContent="Browser iki ora ndhukung notifikasi.";return;}
- if(Notification.permission==="granted"){b.textContent="🔔 Aktif";st.textContent="Notifikasi aktif nalika pesan anyar mlebu.";}
- else if(Notification.permission==="denied"){b.textContent="🔕 Diblokir";st.textContent="Notifikasi diblokir browser. Aktifke saka pengaturan situs.";}
- else{b.textContent="🔔 Aktifkan";st.textContent="Ketuk Aktifkan ben ana notifikasi nalika pesan anyar mlebu.";}}
+ if(Notification.permission==="granted"){b.textContent="🔔 Aktif";st.textContent="Notifikasi aktif saat pesan baru masuk.";}
+ else if(Notification.permission==="denied"){b.textContent="🔕 Diblokir";st.textContent="Notifikasi diblokir browser. Aktifkan dari pengaturan situs.";}
+ else{b.textContent="🔔 Aktifkan";st.textContent="Ketuk Aktifkan agar ada notifikasi saat pesan baru masuk.";}}
 async function enableNotifications(){
  if(window.EmailMLIDNative&&window.EmailMLIDNative.requestNotifications){window.EmailMLIDNative.requestNotifications();updateNotifUI();return;}
  if(!("Notification" in window))return;
@@ -242,12 +242,12 @@ function showUser(){
  document.querySelectorAll("#countSel option").forEach(o=>{o.disabled=!currentUser&&Number(o.value)>1;});
  if(!currentUser)$("countSel").value="1";
  const chip=$("userChip"),lb=$("loginBtn"),lo=$("logoutBtn"),gis=$("gisBtn");
- if(currentUser){chip.hidden=false;$("userName").textContent=currentUser.name||currentUser.email;$("userPic").src=currentUser.picture||"";$("userPic").hidden=!currentUser.picture;lo.hidden=false;lb.hidden=true;gis.hidden=true;$("loginHint").textContent="Data alamat kapisah kanggo akun iki.";}
+ if(currentUser){chip.hidden=false;$("userName").textContent=currentUser.name||currentUser.email;$("userPic").src=currentUser.picture||"";$("userPic").hidden=!currentUser.picture;lo.hidden=false;lb.hidden=true;gis.hidden=true;$("loginHint").textContent="Data alamat terpisah untuk akun ini.";}
  else{chip.hidden=true;lo.hidden=true;gis.hidden=false;}
 }
 async function afterLogin(session,user){
  sessionToken=session;currentUser=user;
- localStorage.setItem("emailmlid-session-v1",session);localStorage.setItem("emailmlid-user-v1",JSON.stringify(user));
+ localStorage.setItem("emailmlid-session-v1",session);localStorage.setItem("emailmlid-user-v1",JSON.stringify(user));try{window.EmailMLIDNative?.saveSession?.(session,JSON.stringify(user));}catch{}
  addrCache=null;lastListSig="";lastInboxSig="";showUser();
  await syncAddresses();
  const first=loadAddresses()[0];
@@ -256,13 +256,13 @@ async function afterLogin(session,user){
  if(q.get("return")==="app")location.href="emailmlid://auth?session="+encodeURIComponent(session)+"&email="+encodeURIComponent(user.email||"")+"&name="+encodeURIComponent(user.name||"")+"&picture="+encodeURIComponent(user.picture||"");
 }
 async function handleCredential(resp){
- try{const d=await api("/api/auth/google",{method:"POST",body:JSON.stringify({credential:resp.credential})});await afterLogin(d.session,d.user);setStatus("Login minangka "+(d.user.email||""));}
+ try{const d=await api("/api/auth/google",{method:"POST",body:JSON.stringify({credential:resp.credential})});await afterLogin(d.session,d.user);setStatus("Masuk sebagai "+(d.user.email||""));}
  catch(e){$("loginHint").textContent=e.message;}
 }
 async function initAuth(){
  showUser();
  // sesi saka APK (deep link) disimpen native menyang localStorage sadurunge kaca dimuat
- if(sessionToken&&currentUser){try{const me=await api("/api/me");currentUser=me.user;localStorage.setItem("emailmlid-user-v1",JSON.stringify(me.user));showUser();}catch{sessionToken="";currentUser=null;localStorage.removeItem("emailmlid-session-v1");localStorage.removeItem("emailmlid-user-v1");addrCache=null;showUser();}}
+ if(sessionToken){try{const me=await api("/api/me");currentUser=me.user;localStorage.setItem("emailmlid-user-v1",JSON.stringify(me.user));try{window.EmailMLIDNative?.saveSession?.(sessionToken,JSON.stringify(me.user));}catch{}showUser();}catch(e){if(e&&e.status===401){sessionToken="";currentUser=null;localStorage.removeItem("emailmlid-session-v1");localStorage.removeItem("emailmlid-user-v1");try{window.EmailMLIDNative?.clearSession?.();}catch{}addrCache=null;showUser();}}}
  let cfg={};try{cfg=await api("/api/config");}catch{}
  if(currentUser)return;
  if(window.EmailMLIDNative&&window.EmailMLIDNative.openLogin){const lb=$("loginBtn");lb.hidden=false;lb.onclick=()=>window.EmailMLIDNative.openLogin();return;}
@@ -271,10 +271,10 @@ async function initAuth(){
   sc.onload=()=>{google.accounts.id.initialize({client_id:cfg.google_client_id,callback:handleCredential});
    google.accounts.id.renderButton($("gisBtn"),{theme:"filled_black",size:"large",text:"signin_with",shape:"pill"});};
   document.head.append(sc);
- }else{$("loginHint").textContent="Login Google lagi disiyapke.";}
+ }else{$("loginHint").textContent="Login Google sedang disiapkan.";}
 }
 $("logoutBtn").addEventListener("click",async()=>{try{await api("/api/logout",{method:"POST",body:"{}"});}catch{}
- sessionToken="";currentUser=null;localStorage.removeItem("emailmlid-session-v1");localStorage.removeItem("emailmlid-user-v1");
+ sessionToken="";currentUser=null;localStorage.removeItem("emailmlid-session-v1");localStorage.removeItem("emailmlid-user-v1");try{window.EmailMLIDNative?.clearSession?.();}catch{}
  addrCache=null;lastListSig="";inboxToken="";currentAddress="";showUser();initAuth();
  const saved=loadAddresses()[0];if(saved)switchInbox(saved.token||"",saved.address);else createBatch(1);});
 $("notifBtn")?.addEventListener("click",enableNotifications);updateNotifUI();
@@ -309,13 +309,13 @@ function imapRow(label,value){
 }
 function imapSteps(host,port){
  const d=document.createElement("div");
- d.innerHTML="<b>Langkah nang Gmail:</b><br>1. Gmail &gt; Tambah akun &gt; Lainnya<br>2. Lebokke alamat EmailMLID, ketuk <b>Penyiapan manual</b><br>3. Pilih <b>Pribadi (IMAP)</b><br>4. Isi persis kaya ngisor iki — <b>Port kudu diganti "+port+"</b> (aja 993) lan Keamanan <b>Tidak ada</b><br>5. Ketuk Berikutnya. Server keluar: smtp.gmail.com port 587 STARTTLS, nganggo akun Gmail sampeyan dhewe.";
+ d.innerHTML="<b>Langkah di Gmail:</b><br>1. Gmail &gt; Tambah akun &gt; Lainnya<br>2. Masukkan alamat EmailMLID, ketuk <b>Penyiapan manual</b><br>3. Pilih <b>Pribadi (IMAP)</b><br>4. Isi persis seperti di bawah ini — <b>Port harus diganti "+port+"</b> (jangan 993) lan Keamanan <b>Tidak ada</b><br>5. Ketuk Berikutnya. Server keluar: smtp.gmail.com port 587 STARTTLS, memakai akun Gmail Anda sendiri.";
  return d;
 }
 async function loadImapInfo(){
  try{const c=await api("/api/config");imapCfg={host:c.imap_host||"",port:c.imap_port||0};}catch{}
  const box=$("imapInfo");if(!box)return;box.replaceChildren();
- if(!imapCfg.host){box.textContent="Server IMAP durung siyap.";return;}
+ if(!imapCfg.host){box.textContent="Server IMAP belum siap.";return;}
  box.append(imapSteps(imapCfg.host,imapCfg.port),
   imapRow("Server IMAP",imapCfg.host),
   imapRow("Port",String(imapCfg.port)),
@@ -324,14 +324,14 @@ async function loadImapInfo(){
 loadImapInfo();
 $("imapBtn").addEventListener("click",async()=>{
  const st=$("imapStatus");
- if(!currentAddress){st.textContent="Generate alamat dhisik nang tab Email.";return;}
- st.textContent="Gawe sandi…";
+ if(!currentAddress){st.textContent="Buat alamat dulu di tab Email.";return;}
+ st.textContent="Membuat sandi…";
  try{
   const rec=loadAddresses().find(a=>a.address===currentAddress);const d=await api("/api/imap-password",{method:"POST",headers:rec&&rec.token?{"X-Inbox-Token":rec.token}:{},body:JSON.stringify({address:currentAddress})});
   const host=d.imap_host||imapCfg.host,port=d.imap_port||imapCfg.port;
   st.replaceChildren();
   const head=document.createElement("div");
-  head.innerHTML="<b>Sandi aplikasi wis digawe.</b> Salin saben kolom iki menyang Gmail:";
+  head.innerHTML="<b>Sandi aplikasi sudah dibuat.</b> Salin setiap kolom ini ke Gmail:";
   st.append(head,
    imapRow("Alamat email",d.address),
    imapRow("Nama pengguna",d.address),
@@ -352,11 +352,11 @@ const installBtn=document.getElementById("installBtn"),installHint=document.getE
 const isStandalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
 if(isStandalone&&installBtn)installBtn.hidden=true;
 window.addEventListener("beforeinstallprompt",(event)=>{event.preventDefault();deferredInstallPrompt=event;if(installBtn)installBtn.hidden=false;});
-window.addEventListener("appinstalled",()=>{deferredInstallPrompt=null;if(installBtn)installBtn.hidden=true;if(installHint)installHint.textContent="EmailMLID wis keinstall nang HP.";});
+window.addEventListener("appinstalled",()=>{deferredInstallPrompt=null;if(installBtn)installBtn.hidden=true;if(installHint)installHint.textContent="EmailMLID sudah terinstall di HP.";});
 if(installBtn)installBtn.addEventListener("click",async()=>{
   if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice.catch(()=>null);deferredInstallPrompt=null;if(choice&&choice.outcome==="accepted")installBtn.hidden=true;return;}
   const ua=navigator.userAgent||"";
-  installHint.textContent=/iphone|ipad|ipod/i.test(ua)?"Nang Safari: ketuk Bagikan, banjur Tambah ke Layar Utama.":"Ketuk menu ⋮ nang browser, banjur Install app / Tambahkan ke layar utama.";
+  installHint.textContent=/iphone|ipad|ipod/i.test(ua)?"Di Safari: ketuk Bagikan, lalu Tambah ke Layar Utama.":"Ketuk menu ⋮ di browser, lalu Install app / Tambahkan ke layar utama.";
 });
 if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register(new URL("./sw.js",location.href),{scope:new URL("./",location.href).pathname}).catch(()=>{});}
 </script>
