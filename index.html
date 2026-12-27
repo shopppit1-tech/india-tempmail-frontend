@@ -92,13 +92,13 @@ footer{padding:0 14px 24px}
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Bahasa: otomatis (Indonesia)</span><a href="./privacy.html" style="color:#f6d365">Kebijakan Privasi</a></div>
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span>Notifikasi pesan masuk</span><button class="secondary" id="notifBtn" type="button">🔔 Aktifkan</button></div><div class="status" id="notifStatus"></div>
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span>Lebokke Gmail (IMAP)</span><button class="secondary" id="imapBtn" type="button">Gawe Sandi Aplikasi</button></div><div class="status" id="imapStatus">Kanggo alamat aktif. Sandi mung metu sepisan.</div>
-<div class="status">EmailMLID <span id="verLabel">v1.3.1</span> · Alamat &amp; pesan disimpen 24 jam, banjur dihapus otomatis.</div></section>
+<div class="status">EmailMLID <span id="verLabel">v1.3.2</span> · Alamat &amp; pesan disimpen 24 jam, banjur dihapus otomatis.</div></section>
 </div>
 </main><footer>Private link = access to that inbox. Don't use for sensitive accounts.</footer>
 <script>
 const API_BASE = location.hostname.endsWith(".workers.dev") ? location.origin : "https://india-tempmail-api.india-tempmail-shopppit1.workers.dev";
 const $=id=>document.getElementById(id);
-let inboxToken=new URLSearchParams(location.search).get("inbox")||"",currentAddress="",poller=null,refreshing=false,syncing=false,lastInboxSig="",lastListSig="",addrCache=null;const deletedAddrs=new Set();
+const _q0=new URLSearchParams(location.search);let inboxToken=_q0.get("inbox")||"",currentAddress=_q0.get("addr")||"",pendingMsgId=_q0.get("msg")||"",poller=null,refreshing=false,syncing=false,lastInboxSig="",lastListSig="",addrCache=null;const deletedAddrs=new Set();
 const MAX_ADDR=30;
 let sessionToken=localStorage.getItem("emailmlid-session-v1")||"",currentUser=null;
 try{currentUser=JSON.parse(localStorage.getItem("emailmlid-user-v1")||"null");}catch{}
@@ -134,8 +134,8 @@ function renderAddressList(){const box=$("addressList"),list=loadAddresses();con
 async function api(path,options={}){const res=await fetch(API_BASE+path,{...options,headers:{"Content-Type":"application/json",...(sessionToken?{Authorization:"Bearer "+sessionToken}:{"X-Guest-Id":guestId()}),...(options.headers||{})}});
  const data=await res.json().catch(()=>({error:"Unexpected server response"}));if(!res.ok)throw new Error(data.error||"Request failed");return data;}
 function setStatus(s){$("status").textContent=s;}
-function switchInbox(token,address){inboxToken=token;if(address){currentAddress=address;$("address").textContent=address;}
- lastInboxSig="";if(token)history.replaceState({},"","?inbox="+encodeURIComponent(token));$("messageCard").hidden=true;renderAddressList();refreshInbox();startPolling();}
+function switchInbox(token,address){inboxToken=token||"";if(address){currentAddress=address;$("address").textContent=address;}
+ lastInboxSig="";{const q=new URLSearchParams(location.search);if(token)q.set("inbox",token);else q.delete("inbox");if(currentAddress)q.set("addr",currentAddress);history.replaceState({},"","?"+q.toString());}$("messageCard").hidden=true;renderAddressList();refreshInbox();startPolling();}
 function startPolling(){if(poller)return;poller=setInterval(()=>{if(!document.hidden)syncAddresses();refreshInbox();},30000);}
 async function syncAddresses(){
  if(syncing||document.hidden)return;syncing=true;
@@ -184,6 +184,7 @@ async function enableNotifications(){
 async function notifyNewMessages(messages,address){
  const seen=loadSeen();
  if(!seen){seenMsgIds=new Set(messages.map(m=>String(m.id)));saveSeen();return;} // muat pisanan: aja notifikasi lawas
+ try{window.EmailMLIDNative?.saveInboxState?.(sessionToken||"",JSON.stringify(loadAddresses()));}catch{}
  const fresh=messages.filter(m=>!seen.has(String(m.id)));
  messages.forEach(m=>seen.add(String(m.id)));saveSeen();
  try{if(navigator.setAppBadge){if(messages.length)navigator.setAppBadge(messages.length);else if(navigator.clearAppBadge)navigator.clearAppBadge();}}catch{}
@@ -191,10 +192,10 @@ async function notifyNewMessages(messages,address){
  for(const m of fresh.slice(0,3)){
   const title="📥 EmailMLID — pesan anyar";
   const body=((m.sender||"Pengirim")+" · "+(m.subject||"(Tanpa subjek)"))+(m.otp?" · OTP: "+m.otp:"");
-  if(window.EmailMLIDNative&&window.EmailMLIDNative.notify){try{window.EmailMLIDNative.notify(title,body);}catch{}continue;}
+  if(window.EmailMLIDNative&&(window.EmailMLIDNative.notifyMsg||window.EmailMLIDNative.notify)){try{if(window.EmailMLIDNative.notifyMsg)window.EmailMLIDNative.notifyMsg(title,body,address||currentAddress||"",String(m.id));else window.EmailMLIDNative.notify(title,body);}catch{}continue;}
   if(!("Notification" in window)||Notification.permission!=="granted")continue;
   try{const reg=await navigator.serviceWorker?.getRegistration();
-   if(reg&&reg.showNotification)await reg.showNotification(title,{body,icon:"./icon-192.png",badge:"./icon-192.png",tag:"emailmlid-"+m.id,data:{url:"./?tab=inbox"}});
+   if(reg&&reg.showNotification)await reg.showNotification(title,{body,icon:"./icon-192.png",badge:"./icon-192.png",tag:"emailmlid-"+m.id,data:{url:"./?tab=inbox&addr="+encodeURIComponent(address||currentAddress||"")+"&msg="+encodeURIComponent(m.id)}});
    else new Notification(title,{body,icon:"./icon-192.png",tag:"emailmlid-"+m.id});
   }catch{}}
  // simpen kahanan kanggo cek latar APK
@@ -212,7 +213,7 @@ async function refreshInbox(){if((!inboxToken&&!currentAddress)||refreshing)retu
    const from=document.createElement("small");from.textContent=(m.sender||"Unknown sender")+" · "+new Date(m.received_at).toLocaleString();
    const subject=document.createElement("strong");subject.textContent=m.subject||"(No subject)";
    const preview=document.createElement("div");preview.className="preview";preview.textContent=(m.otp?"OTP: "+m.otp+" · ":"")+(m.preview||"");
-   el.append(from,subject,preview);el.onclick=()=>showMessage(m.id);frag.append(el);}$("inbox").append(frag);
+   el.append(from,subject,preview);el.onclick=()=>showMessage(m.id);frag.append(el);}$("inbox").append(frag);if(pendingMsgId){const pid=pendingMsgId;pendingMsgId="";if(messages.some(m=>String(m.id)===String(pid)))showMessage(pid);}
  }catch(e){setStatus(e.message);}finally{refreshing=false;}}
 
 async function showMessage(id){try{const m=await api(inboxToken?"/api/message/"+encodeURIComponent(inboxToken)+"/"+id:"/api/my-message/"+encodeURIComponent(currentAddress)+"/"+id);
@@ -280,8 +281,18 @@ $("notifBtn")?.addEventListener("click",enableNotifications);updateNotifUI();
 initAuth();
 renderAddressList();
 if(new URLSearchParams(location.search).get("tab")==="inbox")showTab("Inbox");startPolling();syncAddresses();
-if(!inboxToken&&!currentAddress){const saved=loadAddresses()[0];if(saved)inboxToken=saved.token;}
-if(inboxToken){switchInbox(inboxToken);}else{createBatch(1);}
+{const savedList=loadAddresses();const saved=(currentAddress&&savedList.find(a=>a.address===currentAddress))||savedList[0];
+ if(saved){if(!inboxToken)inboxToken=saved.token||"";if(!currentAddress)currentAddress=saved.address||"";}
+ if(inboxToken||currentAddress){switchInbox(inboxToken,currentAddress||undefined);if(_q0.get("tab")==="inbox")showTab("Inbox");}
+ else if(_q0.get("tab")==="inbox"){showTab("Inbox");syncAddresses().then(()=>{const f=loadAddresses()[0];if(f)switchInbox(f.token||"",f.address);});}
+ else createBatch(1);}
+// Ketuk notifikasi nalika aplikasi wis kebukak: pindhah menyang inbox pesane, aja reload/gawe alamat anyar
+navigator.serviceWorker?.addEventListener?.("message",e=>{const d=e.data||{};if(d.type!=="emailmlid-open-inbox")return;
+ const u=new URL(d.url,location.href),addr=u.searchParams.get("addr")||"",msg=u.searchParams.get("msg")||"";
+ if(msg)pendingMsgId=msg;
+ const rec=addr?loadAddresses().find(a=>a.address===addr):null;
+ if(addr&&(addr!==currentAddress||rec))switchInbox(rec?rec.token||"":"",addr);else refreshInbox();
+ showTab("Inbox");});
 
 $("imapBtn").addEventListener("click",async()=>{
  const st=$("imapStatus");

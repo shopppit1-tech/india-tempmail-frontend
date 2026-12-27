@@ -25,7 +25,7 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = new URL((event.notification.data && event.notification.data.url) || "./?tab=inbox", self.location.href).href;
   event.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-    for (const c of list) { if ("focus" in c) { c.navigate(target); return c.focus(); } }
+    for (const c of list) { if ("focus" in c) { c.postMessage({ type: "emailmlid-open-inbox", url: target }); return c.focus(); } }
     return clients.openWindow(target);
   }));
 });
