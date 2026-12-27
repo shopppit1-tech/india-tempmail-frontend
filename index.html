@@ -4,27 +4,27 @@
 <meta name="description" content="Create up to 30 temporary email addresses. Messages kept 24 hours.">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
-*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{touch-action:pan-y;overscroll-behavior-y:contain}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:#eef1ff;background:linear-gradient(160deg,#050b24,#0a1638 55%,#050b24);min-height:100vh}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}html{height:auto;overflow-y:visible}body{touch-action:pan-y;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:#eef1ff;background:linear-gradient(160deg,#050b24,#0a1638 55%,#050b24);min-height:100dvh}
 header{max-width:860px;margin:auto;padding:26px 18px 6px}.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:.2px}.logo{width:38px;height:38px;object-fit:cover;display:block;border-radius:12px;background:linear-gradient(135deg,#f6d365,#b8860b);color:#231a00;font-size:20px;border:1px solid #ffe9a8}
 h1{font-size:clamp(30px,7vw,52px);line-height:1.05;margin:22px 0 8px;background:linear-gradient(90deg,#fff,#ffe9a8,#d4af37);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{color:#aab4d6;margin:0 0 18px}
 main{max-width:860px;margin:auto;padding:10px 18px 40px;display:grid;gap:16px}
-.card{background:#0a173a;border:1px solid #d4af3745;border-radius:22px;padding:18px;content-visibility:auto;contain-intrinsic-size:auto 220px}
+.card{background:#0a173a;border:1px solid #d4af3745;border-radius:22px;padding:18px;}
 .label{font-size:12px;font-weight:800;letter-spacing:.14em;color:#93a3cf;margin-bottom:8px}
 .address-row{display:flex;gap:10px}.address{flex:1;min-width:0;background:#0a0f24cc;border:1px solid #ffffff26;border-radius:14px;padding:14px;font-weight:800;overflow-wrap:anywhere}
 button{border:0;border-radius:14px;padding:13px 16px;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(135deg,#f6d365,#c99700);color:#231a00;}button.secondary{background:#ffffff1c;box-shadow:none;border:1px solid #ffffff2a}button:disabled{opacity:.55;cursor:wait}
 .gen{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}.gen select{padding:12px;border-radius:14px;border:1px solid #ffffff2a;background:#0a0f24;color:#fff;font-weight:750}
 .status{color:#aab4d6;font-size:13px;margin-top:10px;min-height:20px}
-.addrlist{display:grid;gap:8px;margin-top:6px}.addr{content-visibility:auto;contain-intrinsic-size:auto 58px;display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;background:#ffffff10;border:1px solid #ffffff1f;box-shadow:none;font-weight:700;overflow-wrap:anywhere}.addr.active{border-color:#d4af37;background:#d4af3726}.addr small{color:#aab4d6;font-weight:600;white-space:nowrap}
+.addrlist{display:grid;gap:8px;margin-top:6px}.addr{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;background:#ffffff10;border:1px solid #ffffff1f;box-shadow:none;font-weight:700;overflow-wrap:anywhere}.addr.active{border-color:#d4af37;background:#d4af3726}.addr small{color:#aab4d6;font-weight:600;white-space:nowrap}
 .topline{display:flex;justify-content:space-between;align-items:center;gap:10px}h2{margin:0}.pill{background:#19c37d26;color:#5eeaa8;border:1px solid #19c37d55;padding:5px 10px;border-radius:99px;font-size:12px;font-weight:800}
-.empty{text-align:center;color:#93a3cf;padding:28px 10px}.mailrow{content-visibility:auto;contain-intrinsic-size:auto 84px;background:#ffffff10;border:1px solid #ffffff1f;border-radius:14px;padding:13px;margin-top:10px;cursor:pointer}.mailrow small{color:#93a3cf}.mailrow strong{display:block}.preview{color:#c3cbE8;color:#c3cbe8}
-.message{white-space:pre-wrap;overflow-wrap:anywhere;background:#0a0f24;border-radius:14px;padding:14px;margin-top:12px;max-height:50vh;overflow:auto}.message.html-message{padding:0;max-height:none;overflow:visible}.email-frame{display:block;width:100%;height:65vh;min-height:360px;border:1px solid #ffffff26;border-radius:14px;background:#fff}
+.empty{text-align:center;color:#93a3cf;padding:28px 10px}.mailrow{background:#ffffff10;border:1px solid #ffffff1f;border-radius:14px;padding:13px;margin-top:10px;cursor:pointer}.mailrow small{color:#93a3cf}.mailrow strong{display:block}.preview{color:#c3cbE8;color:#c3cbe8}
+.message{white-space:pre-wrap;overflow-wrap:anywhere;background:#0a0f24;border-radius:14px;padding:14px;margin-top:12px;max-height:none;overflow:visible;touch-action:pan-y}.message.html-message{padding:0;max-height:none;overflow:visible}.email-frame{display:block;width:100%;height:auto;min-height:200px;overflow:hidden;touch-action:pan-y;border:1px solid #ffffff26;border-radius:14px;background:#fff}
 .otp{font-size:28px;font-weight:900;letter-spacing:3px;color:#f6d365;margin:8px 0}footer{text-align:center;color:#7783a8;font-size:12px;padding:0 18px 28px}
 #installBtn{margin-left:10px;padding:9px 14px;border-radius:99px;font-size:13px;white-space:nowrap}#installHint{color:#aab4d6;font-size:13px;margin:8px 0 0 48px;min-height:18px}@media(max-width:560px){#installHint{margin-left:0}}@media(max-width:560px){.address-row{flex-direction:column}.address-row button,.gen button{width:100%}.gen select{flex:1}}
 .tabs{position:sticky;top:0;z-index:20;display:flex;gap:8px;background:#050b24f2;padding:10px 0}.tab{flex:1;background:#ffffff14;border:1px solid #d4af3745;color:#eef1ff;border-radius:99px;padding:12px 8px;font-size:15px}.tab.active{background:linear-gradient(135deg,#f6d365,#c99700);color:#231a00;border-color:#ffe9a8}.tab .badge{display:inline-block;min-width:22px;background:#19c37d;color:#04240f;border-radius:99px;padding:1px 6px;margin-left:6px;font-size:12px}.tabpanel{display:grid;gap:16px}.tabpanel[hidden]{display:none}
 
 /* Pas layar HP: ora ana geser mendatar, tab telu sak baris, tulisan ora kepotong */
-html,body{overflow-x:hidden;max-width:100%}
+html,body{overflow-x:clip;max-width:100%}body{overflow-y:visible;position:static}main,header,footer,.card,.tabpanel,.tabs{touch-action:pan-y}
 img,button,select{max-width:100%}
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .tab{min-width:0;width:100%;padding:11px 4px;font-size:clamp(11px,3.4vw,15px);line-height:1.2;overflow-wrap:break-word}
@@ -92,7 +92,7 @@ footer{padding:0 14px 24px}
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Bahasa: otomatis (Indonesia)</span><a href="./privacy.html" style="color:#f6d365">Kebijakan Privasi</a></div>
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span>Notifikasi pesan masuk</span><button class="secondary" id="notifBtn" type="button">🔔 Aktifkan</button></div><div class="status" id="notifStatus"></div>
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span>Lebokke Gmail (IMAP)</span><button class="secondary" id="imapBtn" type="button">Gawe Sandi Aplikasi</button></div><div class="status" id="imapStatus">Kanggo alamat aktif. Sandi mung metu sepisan.</div>
-<div class="status">EmailMLID <span id="verLabel">v1.3.0</span> · Alamat &amp; pesan disimpen 24 jam, banjur dihapus otomatis.</div></section>
+<div class="status">EmailMLID <span id="verLabel">v1.3.1</span> · Alamat &amp; pesan disimpen 24 jam, banjur dihapus otomatis.</div></section>
 </div>
 </main><footer>Private link = access to that inbox. Don't use for sensitive accounts.</footer>
 <script>
@@ -220,7 +220,7 @@ async function showMessage(id){try{const m=await api(inboxToken?"/api/message/"+
  $("msgMeta").textContent=(m.sender||"")+" · "+new Date(m.received_at).toLocaleString();
  $("otpBox").innerHTML=m.otp?'<div class="otp"></div>':"";if(m.otp)$("otpBox").firstChild.textContent=m.otp;
  const body=$("msgBody");body.replaceChildren();
- if(m.html_body){body.className="message html-message";const f=document.createElement("iframe");f.className="email-frame";f.setAttribute("sandbox","");f.srcdoc=m.html_body;body.append(f);}
+ if(m.html_body){body.className="message html-message";const f=document.createElement("iframe");f.className="email-frame";f.setAttribute("sandbox","allow-same-origin");f.setAttribute("scrolling","no");f.onload=()=>{try{const d=f.contentDocument;const h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>0)f.style.height=(h+24)+"px";}catch{}};f.srcdoc=m.html_body;body.append(f);}
  else{body.className="message";body.textContent=m.body_text||"";}
  $("messageCard").hidden=false;showTabKeep();$("messageCard").scrollIntoView({behavior:"smooth",block:"start"});
 }catch(e){setStatus(e.message);}}
