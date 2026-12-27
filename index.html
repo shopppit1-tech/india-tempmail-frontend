@@ -54,7 +54,7 @@ button{border:0;border-radius:14px;padding:13px 16px;font-weight:800;cursor:poin
 <script>
 const API_BASE = location.hostname.endsWith(".workers.dev") ? location.origin : "https://india-tempmail-api.india-tempmail-shopppit1.workers.dev";
 const $=id=>document.getElementById(id);
-let inboxToken=new URLSearchParams(location.search).get("inbox")||"",currentAddress="",poller=null,refreshing=false,lastInboxSig="",lastListSig="",addrCache=null;
+let inboxToken=new URLSearchParams(location.search).get("inbox")||"",currentAddress="",poller=null,refreshing=false,syncing=false,lastInboxSig="",lastListSig="",addrCache=null;const deletedAddrs=new Set();
 const MAX_ADDR=30;
 let sessionToken=localStorage.getItem("emailmlid-session-v1")||"",currentUser=null;
 try{currentUser=JSON.parse(localStorage.getItem("emailmlid-user-v1")||"null");}catch{}
@@ -64,7 +64,7 @@ function storeKey(){return "emailmlid-addresses-v1"+(currentUser&&currentUser.em
 const STORE_KEY=storeKey();
 function loadAddresses(){if(addrCache)return addrCache;try{addrCache=JSON.parse(localStorage.getItem(storeKey())||"[]").filter(a=>(a.token||a.address)&&a.expires_at>Date.now()).slice(0,MAX_ADDR);}catch{addrCache=[];}return addrCache;}
 function storeAddresses(list){addrCache=list.slice(0,MAX_ADDR);localStorage.setItem(storeKey(),JSON.stringify(addrCache));renderAddressList();}
-function saveAddress(address,token,expires_at){const list=loadAddresses().filter(a=>a.address!==address);list.unshift({address,token,expires_at});storeAddresses(list);}
+function saveAddress(address,token,expires_at){if(deletedAddrs.has(address))return;const list=loadAddresses().filter(a=>a.address!==address);list.unshift({address,token,expires_at});storeAddresses(list);}
 function renderAddressList(){const box=$("addressList"),list=loadAddresses();const sig=list.map(a=>a.address).join(",")+"|"+currentAddress;if(sig===lastListSig)return;lastListSig=sig;$("addrCount").textContent=list.length+" / "+maxAddr();box.replaceChildren();const frag=document.createDocumentFragment();
  if(!list.length){box.innerHTML='<div class="empty">No address yet — tap Generate.</div>';return;}
  list.forEach((a,i)=>{const row=document.createElement("div");row.className="addr"+(a.address===currentAddress?" active":"");row.style.cursor="pointer";
@@ -76,15 +76,39 @@ function renderAddressList(){const box=$("addressList"),list=loadAddresses();con
   left.append(document.createElement("br"),sub);
   const cp=document.createElement("button");cp.className="secondary";cp.textContent="⧉";cp.title="Salin";
   cp.onclick=e=>{e.stopPropagation();navigator.clipboard?.writeText(a.address);setStatus("Disalin: "+a.address);};
-  const del=document.createElement("button");del.className="secondary";del.textContent="🗑";del.title="Hapus dari daftar";
-  del.onclick=e=>{e.stopPropagation();storeAddresses(loadAddresses().filter(x=>x.address!==a.address));};
+  const del=document.createElement("button");del.className="secondary";del.textContent="🗑";del.title="Hapus alamat";
+  del.onclick=async e=>{e.stopPropagation();del.disabled=true;
+   try{await api("/api/address/"+encodeURIComponent(a.address),{method:"DELETE",headers:a.token?{"X-Inbox-Token":a.token}:{}});
+    deletedAddrs.add(a.address);
+    const rest=loadAddresses().filter(x=>x.address!==a.address);storeAddresses(rest);
+    if(currentAddress===a.address){inboxToken="";currentAddress="";lastInboxSig="";
+     if(rest[0])switchInbox(rest[0].token||"",rest[0].address);
+     else{$("address").textContent="—";$("inbox").innerHTML='<div class="empty">No address yet — tap Generate.</div>';$("count").textContent="0 messages";history.replaceState({},"","./");}}
+    setStatus("Alamat dihapus: "+a.address);
+   }catch(err){del.disabled=false;setStatus("Gagal hapus alamat: "+err.message);}};
   row.append(num,av,left,cp,del);row.onclick=()=>switchInbox(a.token,a.address);frag.append(row);});box.append(frag);}
 async function api(path,options={}){const res=await fetch(API_BASE+path,{...options,headers:{"Content-Type":"application/json",...(sessionToken?{Authorization:"Bearer "+sessionToken}:{"X-Guest-Id":guestId()}),...(options.headers||{})}});
  const data=await res.json().catch(()=>({error:"Unexpected server response"}));if(!res.ok)throw new Error(data.error||"Request failed");return data;}
 function setStatus(s){$("status").textContent=s;}
 function switchInbox(token,address){inboxToken=token;if(address){currentAddress=address;$("address").textContent=address;}
- lastInboxSig="";if(token)history.replaceState({},"","?inbox="+encodeURIComponent(token));$("messageCard").hidden=true;renderAddressList();refreshInbox();
- if(poller)clearInterval(poller);poller=setInterval(()=>{if(!document.hidden)refreshInbox();},30000);}
+ lastInboxSig="";if(token)history.replaceState({},"","?inbox="+encodeURIComponent(token));$("messageCard").hidden=true;renderAddressList();refreshInbox();startPolling();}
+function startPolling(){if(poller)return;poller=setInterval(()=>{if(document.hidden)return;syncAddresses();refreshInbox();},30000);}
+async function syncAddresses(){
+ if(syncing||document.hidden)return;syncing=true;
+ try{const d=await api("/api/addresses");const server=(d.addresses||[]).filter(a=>a.address&&a.expires_at>Date.now()&&!deletedAddrs.has(a.address));
+  const local=loadAddresses();const byAddr=new Map(local.map(a=>[a.address,a]));
+  const fromServer=server.map(a=>({address:a.address,token:(byAddr.get(a.address)||{}).token||"",expires_at:a.expires_at}));
+  // Login: server authoritative (alamat anyar saka piranti liya ketok, sing dihapus nang piranti liya ilang).
+  // Tamu: gabung wae, alamat lawas lokal ora ilang.
+  const authoritative=!!(currentUser&&d.logged_in);const merged=authoritative?fromServer:[...local,...fromServer.filter(a=>!byAddr.has(a.address))];
+  const sig=merged.map(a=>a.address).join(",");
+  if(sig!==local.map(a=>a.address).join(","))storeAddresses(merged);
+  if(authoritative&&currentAddress&&!merged.some(a=>a.address===currentAddress)){
+   inboxToken="";currentAddress="";lastInboxSig="";
+   if(merged[0])switchInbox(merged[0].token||"",merged[0].address);
+   else{$("address").textContent="—";$("inbox").innerHTML='<div class="empty">No address yet — tap Generate.</div>';$("count").textContent="0 messages";history.replaceState({},"","./");renderAddressList();}
+  }
+ }catch{}finally{syncing=false;}}
 async function createBatch(count){
  const existing=loadAddresses();count=Math.min(count,maxAddr()-existing.length);
  if(count<=0){setStatus(currentUser?"Wis 30 alamat aktif. Kadaluwarsa otomatis 24 jam.":"Tamu mung isa 1 alamat aktif. Login Google kanggo nganti 30 alamat.");return;}
@@ -126,7 +150,7 @@ $("refreshBtn").addEventListener("click",refreshInbox);
 $("copyBtn").addEventListener("click",async()=>{if(!currentAddress)return;try{await navigator.clipboard.writeText(currentAddress);setStatus("Address copied.");}catch{setStatus("Copy unavailable — select the address manually.");}});
 $("copyAllBtn").addEventListener("click",async()=>{const all=loadAddresses().map(a=>a.address).join("\n");if(all){await navigator.clipboard?.writeText(all);setStatus(loadAddresses().length+" alamat disalin.");}});
 $("closeMsg").addEventListener("click",()=>$("messageCard").hidden=true);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshInbox();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){syncAddresses();refreshInbox();}});
 // --- Login Google (sesi + data kapisah per akun) ---
 function showUser(){
  document.querySelectorAll("#countSel option").forEach(o=>{o.disabled=!currentUser&&Number(o.value)>1;});
@@ -139,9 +163,7 @@ async function afterLogin(session,user){
  sessionToken=session;currentUser=user;
  localStorage.setItem("emailmlid-session-v1",session);localStorage.setItem("emailmlid-user-v1",JSON.stringify(user));
  addrCache=null;lastListSig="";lastInboxSig="";showUser();
- try{const me=await api("/api/me");const server=(me.addresses||[]).map(a=>({address:a.address,token:"",expires_at:a.expires_at}));
-  const local=loadAddresses();const merged=[...local];for(const a of server)if(!merged.some(x=>x.address===a.address))merged.push(a);
-  storeAddresses(merged.slice(0,MAX_ADDR));}catch{}
+ await syncAddresses();
  const first=loadAddresses()[0];
  if(first)switchInbox(first.token||"",first.address);else createBatch(1);
  const q=new URLSearchParams(location.search);
@@ -170,7 +192,7 @@ $("logoutBtn").addEventListener("click",async()=>{try{await api("/api/logout",{m
  addrCache=null;lastListSig="";inboxToken="";currentAddress="";showUser();initAuth();
  const saved=loadAddresses()[0];if(saved)switchInbox(saved.token||"",saved.address);else createBatch(1);});
 initAuth();
-renderAddressList();
+renderAddressList();startPolling();syncAddresses();
 if(!inboxToken&&!currentAddress){const saved=loadAddresses()[0];if(saved)inboxToken=saved.token;}
 if(inboxToken){switchInbox(inboxToken);}else{createBatch(1);}
 </script>

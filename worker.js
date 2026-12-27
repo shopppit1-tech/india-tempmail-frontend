@@ -1,7 +1,7 @@
 const CORS = {
  "Access-Control-Allow-Origin":"*",
- "Access-Control-Allow-Methods":"GET,POST,OPTIONS",
- "Access-Control-Allow-Headers":"Content-Type, Authorization, X-Guest-Id",
+ "Access-Control-Allow-Methods":"GET,POST,DELETE,OPTIONS",
+ "Access-Control-Allow-Headers":"Content-Type, Authorization, X-Guest-Id, X-Inbox-Token",
  "Content-Type":"application/json; charset=utf-8"
 };
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:CORS});
@@ -93,6 +93,29 @@ async function api(request,env,url){
   const user=await getSessionUser(request,env);if(!user)return json({error:"Durung login."},401);
   const rows=await env.DB.prepare("SELECT address,expires_at,created_at FROM inboxes WHERE owner_sub=? AND expires_at>? ORDER BY created_at DESC LIMIT 30").bind(user.sub,Date.now()).all();
   return json({user:{email:user.email,name:user.name,picture:user.picture},addresses:rows.results||[]});
+ }
+ if(url.pathname==="/api/addresses"&&request.method==="GET"){
+  const {owner,limit,user}=await ownerAndLimit(request,env);
+  if(!owner)return json({addresses:[],logged_in:false});
+  const rows=await env.DB.prepare("SELECT address,expires_at,created_at FROM inboxes WHERE owner_sub=? AND expires_at>? ORDER BY created_at DESC LIMIT ?").bind(owner,Date.now(),limit).all();
+  return json({addresses:rows.results||[],logged_in:!!user});
+ }
+ const delAddr=url.pathname.match(/^\/api\/address\/([^/]+)$/);
+ if(delAddr&&request.method==="DELETE"){
+  const address=decodeURIComponent(delAddr[1]).toLowerCase();
+  const {owner}=await ownerAndLimit(request,env);
+  const box=await env.DB.prepare("SELECT id,owner_sub,token_hash FROM inboxes WHERE address=?").bind(address).first();
+  if(!box)return json({error:"Alamat ora ditemokke."},404);
+  let allowed=!!owner&&box.owner_sub===owner;
+  if(!allowed){
+   const tok=(request.headers.get("X-Inbox-Token")||"").trim();
+   if(/^[a-f0-9]{48}$/.test(tok)&&box.token_hash===(await sha256(tok)))allowed=true;
+  }
+  if(!allowed)return json({error:"Alamat iki dudu duwekmu."},403);
+  await env.DB.prepare("DELETE FROM messages WHERE inbox_id=?").bind(box.id).run();
+  const r=await env.DB.prepare("DELETE FROM inboxes WHERE id=?").bind(box.id).run();
+  if(!(r.meta?.changes))return json({error:"Alamat ora ditemokke."},404);
+  return json({ok:true,deleted:address});
  }
  if(url.pathname==="/api/logout"&&request.method==="POST"){
   const h=request.headers.get("Authorization")||"",m=h.match(/^Bearer ([a-f0-9]{64})$/);
