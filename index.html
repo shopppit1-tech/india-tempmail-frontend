@@ -91,8 +91,8 @@ footer{padding:0 14px 24px}
 <section class="card"><div class="label">PENGATURAN</div>
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Bahasa: otomatis (Indonesia)</span><a href="./privacy.html" style="color:#f6d365">Kebijakan Privasi</a></div>
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span>Notifikasi pesan masuk</span><button class="secondary" id="notifBtn" type="button">🔔 Aktifkan</button></div><div class="status" id="notifStatus"></div>
-<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span>Lebokke Gmail (IMAP)</span><button class="secondary" id="imapBtn" type="button">Gawe Sandi Aplikasi</button></div><div class="status" id="imapStatus">Kanggo alamat aktif. Sandi mung metu sepisan.</div>
-<div class="status">EmailMLID <span id="verLabel">v1.3.2</span> · Alamat &amp; pesan disimpen 24 jam, banjur dihapus otomatis.</div></section>
+<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span>Lebokke Gmail (IMAP)</span><button class="secondary" id="imapBtn" type="button">Gawe Sandi Aplikasi</button></div><div class="status" id="imapStatus">Kanggo alamat aktif. Sandi mung metu sepisan.</div><div class="status" id="imapInfo">Server IMAP lagi dimuat…</div>
+<div class="status">EmailMLID <span id="verLabel">v1.3.3</span> · Alamat &amp; pesan disimpen 24 jam, banjur dihapus otomatis.</div></section>
 </div>
 </main><footer>Private link = access to that inbox. Don't use for sensitive accounts.</footer>
 <script>
@@ -294,13 +294,55 @@ navigator.serviceWorker?.addEventListener?.("message",e=>{const d=e.data||{};if(
  if(addr&&(addr!==currentAddress||rec))switchInbox(rec?rec.token||"":"",addr);else refreshInbox();
  showTab("Inbox");});
 
+// --- IMAP Gmail: pandhuan otomatis, saben kolom ana tombol salin ---
+let imapCfg={host:"",port:0};
+function imapRow(label,value){
+ const row=document.createElement("div");
+ row.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;background:#ffffff10;border:1px solid #ffffff1f;border-radius:12px;padding:8px 10px;margin-top:6px";
+ const left=document.createElement("span");left.style.minWidth="0";
+ const lab=document.createElement("small");lab.textContent=label;lab.style.color="#93a3cf";
+ const val=document.createElement("b");val.textContent=value;val.style.cssText="display:block;overflow-wrap:anywhere;color:#ffe9a8";
+ left.append(lab,val);
+ const cp=document.createElement("button");cp.className="secondary";cp.type="button";cp.textContent="⧉ Salin";cp.style.cssText="padding:8px 12px;white-space:nowrap";
+ cp.onclick=async()=>{try{await navigator.clipboard.writeText(String(value));cp.textContent="✓ Kesalin";}catch{cp.textContent="Salin manual";}setTimeout(()=>cp.textContent="⧉ Salin",1600);};
+ row.append(left,cp);return row;
+}
+function imapSteps(host,port){
+ const d=document.createElement("div");
+ d.innerHTML="<b>Langkah nang Gmail:</b><br>1. Gmail &gt; Tambah akun &gt; Lainnya<br>2. Lebokke alamat EmailMLID, ketuk <b>Penyiapan manual</b><br>3. Pilih <b>Pribadi (IMAP)</b><br>4. Isi persis kaya ngisor iki — <b>Port kudu diganti "+port+"</b> (aja 993) lan Keamanan <b>Tidak ada</b><br>5. Ketuk Berikutnya. Server keluar: smtp.gmail.com port 587 STARTTLS, nganggo akun Gmail sampeyan dhewe.";
+ return d;
+}
+async function loadImapInfo(){
+ try{const c=await api("/api/config");imapCfg={host:c.imap_host||"",port:c.imap_port||0};}catch{}
+ const box=$("imapInfo");if(!box)return;box.replaceChildren();
+ if(!imapCfg.host){box.textContent="Server IMAP durung siyap.";return;}
+ box.append(imapSteps(imapCfg.host,imapCfg.port),
+  imapRow("Server IMAP",imapCfg.host),
+  imapRow("Port",String(imapCfg.port)),
+  imapRow("Keamanan","Tidak ada"));
+}
+loadImapInfo();
 $("imapBtn").addEventListener("click",async()=>{
  const st=$("imapStatus");
  if(!currentAddress){st.textContent="Generate alamat dhisik nang tab Email.";return;}
  st.textContent="Gawe sandi…";
  try{
   const rec=loadAddresses().find(a=>a.address===currentAddress);const d=await api("/api/imap-password",{method:"POST",headers:rec&&rec.token?{"X-Inbox-Token":rec.token}:{},body:JSON.stringify({address:currentAddress})});
-  st.innerHTML="Gmail &gt; Tambah akun &gt; Lainnya &gt; alamat iki &gt; Pribadi (IMAP).<br>Nama pengguna: <b>"+d.address+"</b><br>Sandi: <b>"+d.password+"</b><br>Server IMAP: <b>"+(d.imap_host||"-")+"</b> Port: <b>"+d.imap_port+"</b> Keamanan: <b>Tidak ada (None)</b><br>Server keluar: smtp.gmail.com port 587 STARTTLS, nama pengguna/sandi akun Gmail sampeyan dhewe.";
+  const host=d.imap_host||imapCfg.host,port=d.imap_port||imapCfg.port;
+  st.replaceChildren();
+  const head=document.createElement("div");
+  head.innerHTML="<b>Sandi aplikasi wis digawe.</b> Salin saben kolom iki menyang Gmail:";
+  st.append(head,
+   imapRow("Alamat email",d.address),
+   imapRow("Nama pengguna",d.address),
+   imapRow("Sandi",d.password),
+   imapRow("Server IMAP",host),
+   imapRow("Port",String(port)),
+   imapRow("Keamanan","Tidak ada"));
+  const all=document.createElement("button");all.type="button";all.textContent="⧉ Salin Kabeh";all.style.marginTop="10px";
+  all.onclick=async()=>{const t="Alamat: "+d.address+"\nNama pengguna: "+d.address+"\nSandi: "+d.password+"\nServer IMAP: "+host+"\nPort: "+port+"\nKeamanan: Tidak ada\nServer keluar: smtp.gmail.com port 587 STARTTLS";
+   try{await navigator.clipboard.writeText(t);all.textContent="✓ Kabeh kesalin";}catch{all.textContent="Salin manual";}};
+  st.append(all);
  }catch(e){st.textContent="Gagal: "+(e.message||e);}
 });
 </script>
