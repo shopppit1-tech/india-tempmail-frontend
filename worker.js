@@ -1,7 +1,7 @@
 const CORS = {
  "Access-Control-Allow-Origin":"*",
  "Access-Control-Allow-Methods":"GET,POST,OPTIONS",
- "Access-Control-Allow-Headers":"Content-Type, Authorization",
+ "Access-Control-Allow-Headers":"Content-Type, Authorization, X-Guest-Id",
  "Content-Type":"application/json; charset=utf-8"
 };
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:CORS});
@@ -60,6 +60,18 @@ async function getSessionUser(request,env){
  const m=h.match(/^Bearer ([a-f0-9]{64})$/);if(!m)return null;
  return env.DB.prepare("SELECT sub,email,name,picture,expires_at FROM sessions WHERE token_hash=? AND expires_at>?").bind(await sha256(m[1]),Date.now()).first();
 }
+async function ownerAndLimit(request,env){
+ const user=await getSessionUser(request,env);
+ if(user)return {owner:user.sub,limit:30,user};
+ const gid=(request.headers.get("X-Guest-Id")||"").trim();
+ const owner=gid?("guest:"+(await sha256(gid)).slice(0,32)):"";
+ return {owner,limit:1,user:null};
+}
+async function activeCount(env,owner){
+ if(!owner)return 0;
+ const r=await env.DB.prepare("SELECT COUNT(*) AS n FROM inboxes WHERE owner_sub=? AND expires_at>?").bind(owner,Date.now()).first();
+ return r?.n||0;
+}
 async function api(request,env,url){
  if(url.pathname.startsWith("/api/")&&url.pathname!=="/api/health")await ensureSchema(env);
  if(request.method==="OPTIONS")return new Response(null,{status:204,headers:CORS});
@@ -93,8 +105,10 @@ async function api(request,env,url){
   const ip=request.headers.get("CF-Connecting-IP")||"unknown",now=Date.now();
   const rate=await env.DB.prepare("SELECT COUNT(*) AS n FROM create_events WHERE ip_hash=? AND created_at>?").bind(await sha256(ip),now-60*60*1000).first();
   if((rate?.n||0)>=30)return json({error:"Too many inboxes from this connection. Try again later."},429);
+  const {owner:ownerSub,limit}=await ownerAndLimit(request,env);
+  if(ownerSub&&(await activeCount(env,ownerSub))>=limit)return json({error:limit===1?"Tamu mung isa 1 alamat aktif. Login Google kanggo nganti 30 alamat.":"Wis 30 alamat aktif. Enteni kadaluwarsa 24 jam."},403);
   const token=randomHex(24),address=randomHex(5)+"@"+domain,expires=now+(Math.max(1,Math.min(24,Number(env.INBOX_TTL_HOURS)||24))*3600000);
-  await env.DB.prepare("INSERT INTO inboxes (address,token_hash,created_at,expires_at,owner_sub) VALUES (?,?,?,?,?)").bind(address,await sha256(token),now,expires,(await getSessionUser(request,env))?.sub||"").run();
+  await env.DB.prepare("INSERT INTO inboxes (address,token_hash,created_at,expires_at,owner_sub) VALUES (?,?,?,?,?)").bind(address,await sha256(token),now,expires,ownerSub).run();
   await env.DB.prepare("INSERT INTO create_events (ip_hash,created_at) VALUES (?,?)").bind(await sha256(ip),now).run();
   return json({address,token,expires_at:expires});
  }
@@ -106,7 +120,11 @@ async function api(request,env,url){
   const ip=request.headers.get("CF-Connecting-IP")||"unknown",now=Date.now();
   const rate=await env.DB.prepare("SELECT COUNT(*) AS n FROM create_events WHERE ip_hash=? AND created_at>?").bind(await sha256(ip),now-60*60*1000).first();
   if((rate?.n||0)>=100)return json({error:"Too many inboxes from this connection. Try again later."},429);
-  const expires=now+(Math.max(1,Math.min(24,Number(env.INBOX_TTL_HOURS)||24))*3600000),out=[],stmts=[],ownerSub=(await getSessionUser(request,env))?.sub||"";
+  const ownerInfo=await ownerAndLimit(request,env),ownerSub=ownerInfo.owner;
+  const already=await activeCount(env,ownerSub);
+  if(ownerSub&&already>=ownerInfo.limit)return json({error:ownerInfo.limit===1?"Tamu mung isa 1 alamat aktif. Login Google kanggo nganti 30 alamat.":"Wis 30 alamat aktif. Enteni kadaluwarsa 24 jam."},403);
+  if(ownerSub)count=Math.min(count,ownerInfo.limit-already);
+  const expires=now+(Math.max(1,Math.min(24,Number(env.INBOX_TTL_HOURS)||24))*3600000),out=[],stmts=[];
   for(let i=0;i<count;i++){const token=randomHex(24),address=randomHex(5)+"@"+domain;out.push({address,token,expires_at:expires});stmts.push(env.DB.prepare("INSERT INTO inboxes (address,token_hash,created_at,expires_at,owner_sub) VALUES (?,?,?,?,?)").bind(address,await sha256(token),now,expires,ownerSub));}
   stmts.push(env.DB.prepare("INSERT INTO create_events (ip_hash,created_at) VALUES (?,?)").bind(await sha256(ip),now));
   await env.DB.batch(stmts);
@@ -115,14 +133,14 @@ async function api(request,env,url){
  const list=url.pathname.match(/^\/api\/inbox\/([a-f0-9]+)$/);
  if(list&&request.method==="GET"){
   const box=await getInbox(env,list[1]);if(!box)return json({error:"Inbox expired or invalid. Generate a new address."},404);
-  if(box.owner_sub){const u=await getSessionUser(request,env);if(!u||u.sub!==box.owner_sub)return json({error:"Inbox iki duweke akun liya. Login nganggo akun sing gawe alamat iki."},403);}
+  if(box.owner_sub&&!box.owner_sub.startsWith("guest:")){const u=await getSessionUser(request,env);if(!u||u.sub!==box.owner_sub)return json({error:"Inbox iki duweke akun liya. Login nganggo akun sing gawe alamat iki."},403);}
   const rows=await env.DB.prepare("SELECT id,sender,subject,preview,otp,received_at FROM messages WHERE inbox_id=? AND expires_at>? ORDER BY received_at DESC LIMIT 50").bind(box.id,Date.now()).all();
   return json({address:box.address,expires_at:box.expires_at,messages:rows.results||[]});
  }
  const msg=url.pathname.match(/^\/api\/message\/([a-f0-9]+)\/(\d+)$/);
  if(msg&&request.method==="GET"){
   const box=await getInbox(env,msg[1]);if(!box)return json({error:"Inbox expired or invalid."},404);
-  if(box.owner_sub){const u=await getSessionUser(request,env);if(!u||u.sub!==box.owner_sub)return json({error:"Inbox iki duweke akun liya."},403);}
+  if(box.owner_sub&&!box.owner_sub.startsWith("guest:")){const u=await getSessionUser(request,env);if(!u||u.sub!==box.owner_sub)return json({error:"Inbox iki duweke akun liya."},403);}
   const m=await env.DB.prepare("SELECT id,sender,subject,body_text,html_body,otp,received_at FROM messages WHERE id=? AND inbox_id=? AND expires_at>?").bind(Number(msg[2]),box.id,Date.now()).first();
   return m?json(m):json({error:"Message not found."},404);
  }
